@@ -18,15 +18,13 @@
   <div class="wrap">
     <div class="top-bar">
       <button type="button" class="top-btn" data-action="export-data"
-        title="Sao lưu: tải file chứa toàn bộ dữ liệu về máy" aria-label="Sao lưu dữ liệu">⬇<span class="lbl"> Sao
-          lưu</span></button>
+        title="Sao lưu: tải file chứa toàn bộ dữ liệu về máy" aria-label="Sao lưu dữ liệu">⬆</button>
       <button type="button" class="top-btn" data-action="import-data" title="Khôi phục: nạp dữ liệu từ file sao lưu"
-        aria-label="Khôi phục dữ liệu">⬆<span class="lbl"> Khôi phục</span></button>
+        aria-label="Khôi phục dữ liệu">⬇</button>
       <input type="file" id="import-file" accept=".json,application/json" style="display:none;" />
       <button type="button" class="top-btn" data-action="open-goals" title="Tùy chỉnh mục tiêu"
         aria-label="Tùy chỉnh mục tiêu"><span
-          style="font-size:1.3em; line-height:0.8; display:inline-block;">⚙</span><span class="lbl"> Tùy chỉnh mục
-          tiêu</span></button>
+          style="font-size:1.3em; line-height:0.8; display:inline-block;">⚙</span></button>
       <button type="button" class="top-btn top-btn-account" id="account-btn" data-action="account-btn-click">☁ Đăng
         nhập</button>
     </div>
@@ -52,6 +50,14 @@
 
 
     <div id="top-stats-board"></div>
+
+    <div class="search-bar" id="search-bar" role="search">
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+      <input type="text" id="global-search" inputmode="search" enterkeyhint="search" autocomplete="off" spellcheck="false"
+        placeholder="Tìm bài hoặc tựa đề (vd: Cambridge 15, VOL 3, tên bài…)" aria-label="Tìm bài hoặc tựa đề" />
+      <button type="button" class="search-clear" id="search-clear" aria-label="Xóa tìm kiếm" hidden>×</button>
+      <div id="search-results" class="search-dropdown" role="listbox" style="display:none;"></div>
+    </div>
 
     <div class="week-tabs" id="main-tabs"></div>
 

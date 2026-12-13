@@ -4078,3 +4078,341 @@ const SKILLS = [
     })();
 
     renderAll();
+
+
+    /* ===== Thanh tìm kiếm: tìm bài / tựa đề / ghi chú / ngày ở mọi mục ===== */
+    (function () {
+      const input = document.getElementById('global-search');
+      const clearBtn = document.getElementById('search-clear');
+      const resultsEl = document.getElementById('search-results');
+      if (!input || !resultsEl) return;
+      const MAX_RESULTS = 60;
+      const SCORE_ABBR = { listening: 'Lis', reading: 'Read', writing: 'Writ', speaking: 'Spk' };
+      let current = [];
+
+      /* Bỏ dấu + hạ chữ thường, giữ nguyên độ dài chuỗi để tô sáng đúng vị trí */
+      function nfc(v) { return String(v === undefined || v === null ? '' : v).normalize('NFC'); }
+      function fold(v) {
+        const s = nfc(v);
+        let out = '';
+        for (let i = 0; i < s.length; i++) {
+          const ch = s.charAt(i);
+          if (ch === 'đ' || ch === 'Đ') { out += 'd'; continue; }
+          const base = ch.normalize('NFD').charAt(0).toLowerCase().charAt(0);
+          out += base || ch;
+        }
+        return out;
+      }
+
+      /* Ghi chú/tựa đề được lưu dạng HTML (<div>, <b>, &gt;…) -> chuyển về chữ thường thuần */
+      function plain(v) {
+        const str = nfc(v);
+        if (str.indexOf('<') === -1 && str.indexOf('&') === -1) return str.replace(/\s+/g, ' ').trim();
+        const doc = new DOMParser().parseFromString(str.replace(/<(br|\/div|\/p|\/li|\/h[1-6])\b[^>]*>/gi, ' $&'), 'text/html');
+        return nfc(doc.body ? doc.body.textContent : '').replace(/\s+/g, ' ').trim();
+      }
+
+      function asList(val) {
+        if (Array.isArray(val)) return val.length ? val : [{}];
+        if (val && typeof val === 'object') return [val];
+        return [{}];
+      }
+      function unitNumbers(data, max) {
+        const set = {};
+        for (let n = 1; n <= max; n++) set[n] = true;
+        Object.keys(data || {}).forEach((k) => { if (/^\d+$/.test(k)) set[k] = true; });
+        return Object.keys(set).map(Number).sort((a, b) => a - b);
+      }
+      function testsOfUnit(data, n) {
+        const u = data && data[n];
+        return asList(u && u.tests);
+      }
+
+      function buildIndex() {
+        const items = [];
+        function numbered(cfg) {
+          unitNumbers(cfg.data, cfg.max).forEach((n) => {
+            cfg.testsOf(n).forEach((rec, i) => {
+              items.push({
+                label: cfg.name(n) + ' · Test ' + (i + 1), alias: cfg.alias, rec: rec || {},
+                container: cfg.container, idx: i, go: () => cfg.go(n),
+              });
+            });
+          });
+        }
+        function listed(cfg) {
+          cfg.keys.forEach((k) => {
+            asList(cfg.data[k.key]).forEach((rec, i) => {
+              items.push({
+                label: cfg.name + ' · ' + k.label + ' · Bài ' + (i + 1), alias: cfg.alias, rec: rec || {},
+                container: cfg.container, idx: i, go: () => cfg.go(k.key),
+              });
+            });
+          });
+        }
+
+        numbered({
+          data: cams, max: completionMax.cam, alias: 'cam cambridge', container: 'cam-tests',
+          name: (n) => 'Cambridge ' + n, testsOf: (n) => testsOfUnit(cams, n),
+          go: (n) => { mainTab = 'cam'; activeCam = n; renderCamSection(); },
+        });
+        VOL_FORMATS.forEach((f) => {
+          numbered({
+            data: vols, max: completionMax['vol' + f.id], alias: 'vol', container: 'vol-tests',
+            name: (n) => 'VOL ' + n + ' · ' + f.label,
+            testsOf: (n) => asList(vols[n] && vols[n].formats && vols[n].formats[f.id] && vols[n].formats[f.id].tests),
+            go: (n) => { mainTab = 'vol'; activeVolFormat = f.id; activeVolByFormat[f.id] = n; renderVolSection(); },
+          });
+        });
+        YP_SKILLS.forEach((sk) => {
+          numbered({
+            data: youpass[sk.key] || {}, max: completionMax[ypCatKey(sk.key)], alias: 'youpass yp collect', container: 'youpass-tests',
+            name: (n) => 'YouPass Collect · ' + sk.label + ' ' + n,
+            testsOf: (n) => testsOfUnit(youpass[sk.key] || {}, n),
+            go: (n) => { mainTab = 'youpass'; activeYpSkill = sk.key; activeYpNumber[sk.key] = n; renderYouPassSection(); },
+          });
+        });
+        numbered({
+          data: simtests, max: completionMax.simtest, alias: 'simulation sim', container: 'simtest-tests',
+          name: (n) => 'Simulation Test ' + n, testsOf: (n) => testsOfUnit(simtests, n),
+          go: (n) => { mainTab = 'simtest'; activeSimTest = n; renderSimTestSection(); },
+        });
+        numbered({
+          data: actuals, max: completionMax.actual, alias: 'actual', container: 'actual-tests',
+          name: (n) => 'Actual Test ' + n, testsOf: (n) => testsOfUnit(actuals, n),
+          go: (n) => { mainTab = 'actual'; activeActual = n; renderActualSection(); },
+        });
+        numbered({
+          data: mocks, max: completionMax.mock, alias: 'mock', container: 'mock-tests',
+          name: (n) => 'Mock Test ' + n, testsOf: (n) => testsOfUnit(mocks, n),
+          go: (n) => { mainTab = 'mock'; activeMock = n; renderMockSection(); },
+        });
+        numbered({
+          data: practicecs, max: completionMax.practicec, alias: 'practice c', container: 'practicec-tests',
+          name: (n) => 'Practice C ' + n, testsOf: (n) => testsOfUnit(practicecs, n),
+          go: (n) => { mainTab = 'practicec'; activePracticeC = n; renderPracticeCSection(); },
+        });
+        listed({
+          data: othersData, name: 'Others', alias: 'others khac', container: 'others-tests',
+          keys: OTHERS_ITEMS.filter((it) => it.key === 'listening' || it.key === 'reading'),
+          go: (key) => { mainTab = 'others'; activeOthersItem = key; renderOthersSection(); },
+        });
+        listed({
+          data: writings, name: 'Others · Writing', alias: 'others khac writing', container: 'writing-tests', keys: WRITING_TASKS,
+          go: (key) => { mainTab = 'others'; activeOthersItem = 'writing'; activeWritingItem = key; renderOthersSection(); renderWritingSection(); },
+        });
+        listed({
+          data: speakings, name: 'Others · Speaking', alias: 'others khac speaking', container: 'speaking-tests', keys: SPEAKING_PARTS,
+          go: (key) => { mainTab = 'others'; activeOthersItem = 'speaking'; activeSpeakingItem = key; renderOthersSection(); renderSpeakingSection(); },
+        });
+
+        items.forEach((it) => {
+          const r = it.rec;
+          const parts = [];
+          const hasVal = (v) => v !== undefined && v !== null && v !== '';
+          if (hasVal(r.correct) && hasVal(r.total)) parts.push(r.correct + '/' + r.total);
+          SKILLS.forEach((s) => { if (hasVal(r[s.key])) parts.push((SCORE_ABBR[s.key] || s.label) + ' ' + r[s.key]); });
+          it.score = parts.join(' · ');
+          it.title = plain(r.title);
+          it.note = plain(r.note);
+          it.has = !!(it.score || it.title || it.note || r.date);
+        });
+        return items;
+      }
+
+      /* Từ khóa khớp theo ĐẦU TỪ (gõ "he" ra "Hello…", không ra "nghe"); số khớp nguyên con số */
+      function tokenRegex(tk) {
+        const e = tk.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        return /^\d+$/.test(tk)
+          ? new RegExp('(^|[^0-9])(' + e + ')(?![0-9])', 'g')
+          : new RegExp('(^|[^a-z0-9])(' + e + ')', 'g');
+      }
+      function hits(re, folded) { re.lastIndex = 0; return re.test(folded); }
+
+      function runSearch(q) {
+        const tokens = fold(q).split(/\s+/).filter(Boolean);
+        if (!tokens.length) return { regs: [], list: [] };
+        const regs = tokens.map(tokenRegex);
+        const list = buildIndex().filter((it) => {
+          const hay = fold([it.label, it.alias, it.title, it.note, it.rec.date].join(' '));
+          return regs.every((re) => hits(re, hay));
+        });
+        list.sort((a, b) => (b.has ? 1 : 0) - (a.has ? 1 : 0));
+        return { regs: regs, list: list };
+      }
+
+      function highlight(text, regs) {
+        const raw = nfc(text);
+        const f = fold(raw);
+        const ranges = [];
+        regs.forEach((re) => {
+          re.lastIndex = 0;
+          let m;
+          while ((m = re.exec(f)) !== null) {
+            const st = m.index + m[1].length;
+            ranges.push([st, st + m[2].length]);
+          }
+        });
+        if (!ranges.length) return escapeHtml(raw);
+        ranges.sort((a, b) => a[0] - b[0]);
+        const merged = [ranges[0].slice()];
+        for (let i = 1; i < ranges.length; i++) {
+          const last = merged[merged.length - 1];
+          if (ranges[i][0] <= last[1]) last[1] = Math.max(last[1], ranges[i][1]);
+          else merged.push(ranges[i].slice());
+        }
+        let out = '', pos = 0;
+        merged.forEach((m) => {
+          out += escapeHtml(raw.slice(pos, m[0])) + '<mark>' + escapeHtml(raw.slice(m[0], m[1])) + '</mark>';
+          pos = m[1];
+        });
+        return out + escapeHtml(raw.slice(pos));
+      }
+
+      function snippet(note, regs) {
+        const raw = nfc(note);
+        if (raw.length <= 90) return raw;
+        const f = fold(raw);
+        let at = -1;
+        regs.forEach((re) => {
+          re.lastIndex = 0;
+          const m = re.exec(f);
+          if (m) { const p = m.index + m[1].length; if (at === -1 || p < at) at = p; }
+        });
+        const start = Math.max(0, (at === -1 ? 0 : at) - 25);
+        return (start > 0 ? '…' : '') + raw.slice(start, start + 90) + (start + 90 < raw.length ? '…' : '');
+      }
+
+      const ICON = '<svg class="si-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>';
+      let activeIdx = -1;
+
+      function isOpen() { return resultsEl.style.display !== 'none'; }
+      function closeDropdown() { resultsEl.style.display = 'none'; activeIdx = -1; }
+
+      function setActive(i, scroll) {
+        activeIdx = i;
+        const rows = resultsEl.querySelectorAll('.si');
+        rows.forEach((row, k) => row.classList.toggle('active', k === i));
+        if (scroll && rows[i] && rows[i].scrollIntoView) rows[i].scrollIntoView({ block: 'nearest' });
+      }
+
+      function update() {
+        const q = input.value;
+        clearBtn.hidden = !q;
+        if (!fold(q).trim()) { current = []; resultsEl.innerHTML = ''; closeDropdown(); return; }
+        const res = runSearch(q);
+        current = res.list.slice(0, MAX_RESULTS);
+        resultsEl.style.display = '';
+        if (!res.list.length) {
+          resultsEl.innerHTML = '<div class="search-empty">Không tìm thấy bài nào khớp “' + escapeHtml(q.trim()) + '”</div>';
+          activeIdx = -1;
+          return;
+        }
+        resultsEl.innerHTML = current.map((it, i) => {
+          const meta = it.rec.date || '';
+          const noteHit = it.note && res.regs.some((re) => hits(re, fold(it.note)));
+          return '<div class="si' + (it.has ? '' : ' is-empty') + '" role="option" data-si="' + i + '">' + ICON
+            + '<div class="si-body"><div class="si-main">' + highlight(it.label + (it.title ? ' · ' + it.title : ''), res.regs) + '</div>'
+            + (noteHit ? '<div class="si-note">' + highlight(snippet(it.note, res.regs), res.regs) + '</div>' : '') + '</div>'
+            + (meta ? '<span class="si-meta">' + escapeHtml(meta) + '</span>' : '')
+            + '</div>';
+        }).join('') + (res.list.length > MAX_RESULTS
+          ? '<div class="search-more">Còn ' + (res.list.length - MAX_RESULTS) + ' bài nữa, gõ thêm để lọc</div>' : '');
+        setActive(0, false);
+        resultsEl.scrollTop = 0;
+      }
+
+      function clearSearch() {
+        input.value = '';
+        update();
+      }
+
+      function openResult(i) {
+        const it = current[i];
+        if (!it) return;
+        input.value = '';
+        clearBtn.hidden = true;
+        current = [];
+        resultsEl.innerHTML = '';
+        closeDropdown();
+        input.blur();
+        it.go();
+        renderMainTabs();
+        alignBar();
+        const cont = document.getElementById(it.container);
+        const card = cont && cont.children[it.idx];
+        if (card) {
+          card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          card.classList.add('search-flash');
+          setTimeout(() => card.classList.remove('search-flash'), 2000);
+        }
+      }
+
+      /* Căn thanh tìm kiếm nằm giữa mép trái nút YouPass Collect và mép phải nút Mock Test */
+      const barEl = document.getElementById('search-bar');
+      const tabsEl = document.getElementById('main-tabs');
+      function alignBar() {
+        if (!barEl || !tabsEl) return;
+        barEl.style.marginLeft = '';
+        barEl.style.width = '';
+        if (window.innerWidth < 640 || tabsEl.scrollWidth > tabsEl.clientWidth + 1) return;
+        const from = tabsEl.querySelector('[data-tab="youpass"]');
+        const to = tabsEl.querySelector('[data-tab="mock"]');
+        if (!from || !to) return;
+        const a = from.getBoundingClientRect(), b = to.getBoundingClientRect(), base = barEl.getBoundingClientRect();
+        if (!a.width || !b.width || b.right <= a.left) return;
+        /* body đang dùng CSS zoom nên số đo từ trình duyệt phải chia lại cho hệ số zoom */
+        const scale = (barEl.offsetWidth && base.width) ? base.width / barEl.offsetWidth : 1;
+        barEl.style.marginLeft = Math.max(0, (a.left - base.left) / scale) + 'px';
+        barEl.style.width = ((b.right - a.left) / scale) + 'px';
+      }
+      window.addEventListener('resize', alignBar);
+      window.addEventListener('load', alignBar);
+      let sizeObs = null;
+      function watchTabs() {
+        if (!window.ResizeObserver || !tabsEl) return;
+        if (!sizeObs) sizeObs = new ResizeObserver(alignBar);
+        sizeObs.disconnect();
+        sizeObs.observe(tabsEl);
+        tabsEl.querySelectorAll('.week-tab').forEach((el) => sizeObs.observe(el));
+      }
+      if (tabsEl) {
+        new MutationObserver(() => { watchTabs(); alignBar(); }).observe(tabsEl, { childList: true });
+        watchTabs();
+      }
+      if (document.fonts) {
+        if (document.fonts.ready) document.fonts.ready.then(alignBar);
+        if (document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', alignBar);
+      }
+      alignBar();
+
+      input.addEventListener('input', update);
+      input.addEventListener('focus', () => { if (input.value.trim()) update(); });
+      input.addEventListener('keydown', (ev) => {
+        if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+          ev.preventDefault();
+          if (!isOpen()) { update(); return; }
+          if (!current.length) return;
+          const step = ev.key === 'ArrowDown' ? 1 : -1;
+          setActive((activeIdx + step + current.length) % current.length, true);
+        } else if (ev.key === 'Enter') {
+          ev.preventDefault();
+          if (current.length) openResult(activeIdx >= 0 ? activeIdx : 0);
+        } else if (ev.key === 'Escape') {
+          if (isOpen()) closeDropdown(); else clearSearch();
+        }
+      });
+      clearBtn.addEventListener('click', () => { clearSearch(); input.focus(); });
+      resultsEl.addEventListener('mousedown', (ev) => ev.preventDefault());
+      resultsEl.addEventListener('mousemove', (ev) => {
+        const row = ev.target.closest ? ev.target.closest('.si') : null;
+        if (row) { const i = parseInt(row.dataset.si, 10); if (i !== activeIdx) setActive(i, false); }
+      });
+      resultsEl.addEventListener('click', (ev) => {
+        const row = ev.target.closest ? ev.target.closest('.si') : null;
+        if (row) openResult(parseInt(row.dataset.si, 10));
+      });
+      document.addEventListener('mousedown', (ev) => {
+        if (barEl && !barEl.contains(ev.target)) closeDropdown();
+      });
+    })();
