@@ -2117,7 +2117,7 @@ const SKILLS = [
           + '<span style="font-size:12px; font-weight:600; color:' + s.color + '; flex-shrink:0;">' + s.label + '</span>'
           + '<div style="text-align:right; flex:1 1 auto; min-width:0;">'
           + '<div class="stat-value-row" style="margin-top:0; justify-content:flex-end;"><span class="stat-value">' + (st.pct !== null ? Math.round(st.pct) + '%' : '—') + '</span></div>'
-          + '<div style="font-size:11px; margin-top:2px; color:var(--ink-muted);">' + (st.n > 0 ? st.c + '/' + st.t + ' · ' + st.n + ' bài' : 'Chưa có bài') + '</div>'
+          + '<div style="font-size:11px; margin-top:2px; color:var(--ink-muted);">' + (st.n > 0 ? st.n + ' bài' : 'Chưa có bài') + '</div>'
           + '</div>'
           + '</div>'
           + '</div>';
