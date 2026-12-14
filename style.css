@@ -3054,6 +3054,68 @@
   flex-wrap: wrap;
 }
 
+.vocab-column-menu-wrap {
+  position: relative;
+}
+
+.vocab-column-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  width: 210px;
+  max-height: 420px;
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgba(22, 35, 61, .16);
+}
+
+.vocab-column-menu-head {
+  padding: 6px 8px 8px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 4px;
+  color: var(--ink-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.vocab-column-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 8px;
+  border-radius: 6px;
+  color: var(--ink);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.vocab-column-option:hover {
+  background: var(--inset);
+}
+
+.vocab-column-option input {
+  accent-color: var(--accent);
+}
+
+.vocab-column-show-all {
+  width: calc(100% - 8px);
+  margin: 6px 4px 2px;
+  padding: 7px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--inset);
+  color: var(--accent);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .vocab-table-scroll {
   overflow-x: auto;
   max-height: 62vh;
@@ -3065,26 +3127,25 @@
   min-width: 100%;
   border-collapse: collapse;
   font-size: 12px;
+  border: 1px solid #94A3B8;
 }
 
 .vocab-table thead th {
   position: sticky;
   top: 0;
   z-index: 2;
-  background: #34D399;
-  color: #06281E;
+  background: #2563EB;
+  color: #FFFFFF;
   font-weight: 700;
   text-align: center;
   padding: 9px 12px;
-  border-bottom: 2px solid #059669;
-  border-right: 1px solid #10B981;
+  border: 1px solid #1D4ED8;
   white-space: nowrap;
 }
 
 .vocab-table tbody td {
   padding: 5px 8px;
-  border-bottom: 1px solid var(--border);
-  border-right: 1px solid var(--border);
+  border: 1px solid #94A3B8;
   color: var(--ink);
   text-align: center;
   vertical-align: middle;
@@ -3123,7 +3184,6 @@
 .vocab-table td.vocab-td-num {
   width: 38px;
   min-width: 38px;
-  max-width: 38px;
   text-align: center;
   color: var(--ink-muted);
   font-size: 11.5px;
@@ -3139,7 +3199,6 @@
 .vocab-sheet-table.is-merge-mode td.vocab-td-num {
   width: 62px;
   min-width: 62px;
-  max-width: 62px;
 }
 
 .vocab-sheet-table.is-merge-mode .vocab-sticky-2 {
@@ -3231,7 +3290,7 @@
 }
 
 .vocab-table thead th.vocab-th-num {
-  color: #06281E;
+  color: #FFFFFF;
 }
 
 .vocab-th-vocab { min-width: 150px; }
@@ -3404,6 +3463,63 @@
 
 .vocab-pos-clear:hover {
   color: var(--danger);
+}
+
+.vocab-pos-add {
+  margin-top: 3px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+}
+
+.vocab-pos-add:hover {
+  background: var(--inset);
+}
+
+.vocab-pos-add-form {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+  padding-top: 5px;
+  border-top: 1px solid var(--border);
+}
+
+.vocab-pos-add-form input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 95px;
+  padding: 5px 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 11.5px;
+  outline: none;
+}
+
+.vocab-pos-add-form input:focus {
+  border-color: var(--accent);
+}
+
+.vocab-pos-add-form button {
+  padding: 5px 7px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .vocab-td-word {
