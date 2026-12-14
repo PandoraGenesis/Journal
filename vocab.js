@@ -1114,7 +1114,7 @@
             + '<td class="vocab-td-input"><input type="text" class="vocab-cell-input vocab-cell-ipa" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="phonetic" value="' + esc(r.phonetic) + '" placeholder="/ipa/" autocomplete="off" /></td>'
             + '<td class="vocab-td-pos"><button type="button" class="vocab-pos-btn" data-vb="open-pos" data-tid="' + esc(tbl.id) + '" data-r="' + ri + '">' + renderPosCellHtml(r.pos) + '</button></td>'
             + '<td class="vocab-td-input"><input type="text" class="vocab-cell-input" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="meaning" value="' + esc(r.meaning) + '" placeholder="Nghĩa…" autocomplete="off" /></td>'
-            + '<td class="vocab-td-area"><div class="vocab-cell-area" contenteditable="true" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="definition" data-placeholder="English definition…">' + esc(r.definition) + '</div></td>'
+            + '<td class="vocab-td-area"><div class="vocab-cell-area" contenteditable="true" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="definition" data-placeholder="English definition…" title="LaTeX: \\( ... \\) hoặc \\[ ... \\]">' + esc(r.definition) + '</div></td>'
             + '<td class="vocab-td-area"><div class="vocab-cell-area" contenteditable="true" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="synonym" data-placeholder="Synonyms…">' + esc(r.synonym) + '</div></td>'
             + '<td class="vocab-td-area"><div class="vocab-cell-area" contenteditable="true" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="antonym" data-placeholder="Antonyms…">' + esc(r.antonym) + '</div></td>'
             + '<td class="vocab-td-area"><div class="vocab-cell-area" contenteditable="true" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="example" data-placeholder="Example sentence…">' + esc(r.example) + '</div></td>'
@@ -1190,6 +1190,40 @@
       + '</div>';
   }
 
+  function getDefinitionRow(cell) {
+    var tab = ensureActiveTab();
+    var tableIndex = findTableIndex(tab, cell.getAttribute('data-vb-tid'));
+    var rowIndex = parseInt(cell.getAttribute('data-vb-r'), 10);
+    if (tableIndex === -1 || isNaN(rowIndex)) return null;
+    return tab.tables[tableIndex].rows[rowIndex] || null;
+  }
+
+  function restoreDefinitionSource(cell) {
+    var row = getDefinitionRow(cell);
+    if (!row) return;
+    if (window.MathJax && window.MathJax.typesetClear) {
+      window.MathJax.typesetClear([cell]);
+    }
+    cell.textContent = row.definition || '';
+  }
+
+  function typesetDefinition(cell) {
+    var row = getDefinitionRow(cell);
+    if (!row || !/\\\(|\\\[/.test(row.definition || '') || document.activeElement === cell) return;
+    if (!window.MathJax || !window.MathJax.typesetPromise) return;
+    if (window.MathJax.typesetClear) {
+      window.MathJax.typesetClear([cell]);
+    }
+    cell.textContent = row.definition || '';
+    window.MathJax.typesetPromise([cell]).catch(function (error) {
+      console.error('Could not render LaTeX in Definition:', error);
+    });
+  }
+
+  function typesetDefinitions() {
+    root.querySelectorAll('[data-vb-field="definition"]').forEach(typesetDefinition);
+  }
+
   function render() {
     var scrollEl = root.querySelector('.vocab-tabs-scroll');
     var prevScroll = scrollEl ? scrollEl.scrollLeft : 0;
@@ -1252,6 +1286,8 @@
       + '</div>'
       + bodyHtml
       + renderImportModalHtml();
+
+    typesetDefinitions();
 
     var newScrollEl = root.querySelector('.vocab-tabs-scroll');
     if (newScrollEl) newScrollEl.scrollLeft = prevScroll;
@@ -1863,6 +1899,22 @@
       }
     }
   });
+
+  root.addEventListener('focusin', function (ev) {
+    var cell = ev.target;
+    if (cell && cell.getAttribute && cell.getAttribute('data-vb-field') === 'definition') {
+      restoreDefinitionSource(cell);
+    }
+  });
+
+  root.addEventListener('focusout', function (ev) {
+    var cell = ev.target;
+    if (cell && cell.getAttribute && cell.getAttribute('data-vb-field') === 'definition') {
+      typesetDefinition(cell);
+    }
+  });
+
+  document.addEventListener('mathjax-ready', typesetDefinitions);
 
   /* Dán vào ô văn bản chỉ lấy chữ thuần, tránh chèn HTML rác */
   root.addEventListener('paste', function (ev) {
