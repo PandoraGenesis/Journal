@@ -1148,21 +1148,6 @@
             + '<td class="vocab-td-pct"' + columnWidthStyle(tbl, 'pct') + ' data-vb-col="pct" data-vb-pct="' + ri + '">' + pct + '%</td>'
             + '<td class="vocab-td-bar"' + columnWidthStyle(tbl, 'bar') + ' data-vb-col="bar" data-vb-bar="' + ri + '">' + renderBarHtml(pct) + '</td>'
             + '<td class="vocab-td-act"' + columnWidthStyle(tbl, 'action') + ' data-vb-col="action"><button type="button" class="vocab-row-del" data-vb="del-row" data-tid="' + esc(tbl.id) + '" data-r="' + ri + '" title="Xóa dòng" aria-label="Xóa dòng">✕</button></td>'
-            + '<td class="vocab-td-input vocab-sticky-2"><input type="text" class="vocab-cell-input vocab-cell-vocab" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="vocabulary" value="' + esc(r.vocabulary) + '" placeholder="Nhập từ…" autocomplete="off" /></td>'
-            + '<td class="vocab-td-input"><input type="text" class="vocab-cell-input vocab-cell-ipa" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="phonetic" value="' + esc(r.phonetic) + '" placeholder="/ipa/" autocomplete="off" /></td>'
-            + '<td class="vocab-td-pos"><button type="button" class="vocab-pos-btn" data-vb="open-pos" data-tid="' + esc(tbl.id) + '" data-r="' + ri + '">' + renderPosCellHtml(r.pos) + '</button></td>'
-            + '<td class="vocab-td-input"><input type="text" class="vocab-cell-input" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="meaning" value="' + esc(r.meaning) + '" placeholder="Nghĩa…" autocomplete="off" /></td>'
-            + '<td class="vocab-td-area"><div class="vocab-cell-area" contenteditable="true" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="definition" data-placeholder="English definition…" title="Dùng \\( ... \\), \\[ ... \\] hoặc nhập trực tiếp \\sqrt{...}">' + esc(r.definition) + '</div></td>'
-            + '<td class="vocab-td-area"><div class="vocab-cell-area" contenteditable="true" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="synonym" data-placeholder="Synonyms…">' + esc(r.synonym) + '</div></td>'
-            + '<td class="vocab-td-area"><div class="vocab-cell-area" contenteditable="true" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="antonym" data-placeholder="Antonyms…">' + esc(r.antonym) + '</div></td>'
-            + '<td class="vocab-td-area"><div class="vocab-cell-area" contenteditable="true" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="example" data-placeholder="Example sentence…">' + esc(r.example) + '</div></td>'
-            + '<td class="vocab-td-word" data-vb-word="' + ri + '">' + (r.meaning ? esc(r.meaning) : '<span class="vocab-check-empty">—</span>') + '</td>'
-            + '<td class="vocab-td-input"><input type="text" class="vocab-cell-input" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="revision" value="' + esc(r.revision) + '" placeholder="Ôn lại từ…" autocomplete="off" /></td>'
-            + '<td class="vocab-td-check" data-vb-check="' + ri + '">' + renderCheckBadgeHtml(r) + '</td>'
-            + '<td class="vocab-td-proc"><div class="vocab-proc-grid">' + ticksHtml + '</div></td>'
-            + '<td class="vocab-td-pct" data-vb-pct="' + ri + '">' + pct + '%</td>'
-            + '<td class="vocab-td-bar" data-vb-bar="' + ri + '">' + renderBarHtml(pct) + '</td>'
-            + '<td class="vocab-td-act"><button type="button" class="vocab-row-del" data-vb="del-row" data-tid="' + esc(tbl.id) + '" data-r="' + ri + '" title="Xóa dòng" aria-label="Xóa dòng">✕</button></td>'
             + '</tr>';
         }).join('')
       : '<tr><td colspan="16" class="vocab-table-empty">' + (tbl.rows.length ? 'Không có từ nào khớp bộ lọc.' : 'Bảng chưa có từ nào. Bấm “+ Thêm từ” hoặc “Nhập dữ liệu”.') + '</td></tr>';
