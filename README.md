@@ -2,7 +2,7 @@
 
 <img src="logo.png" alt="IELTS Tracker logo" width="120">
 
-# IELTS TRACKER
+# English Journal
 
 **Nhật ký theo dõi tiến độ luyện thi IELTS**  
 *A study logbook and progress tracker for IELTS preparation*
