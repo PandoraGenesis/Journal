@@ -1032,7 +1032,7 @@
     var widths = tbl && tbl.columnWidths ? tbl.columnWidths : null;
     var width = widths && parseInt(widths[col], 10);
     if (!width || isNaN(width)) return '';
-    return ' style="width:' + width + 'px;min-width:' + width + 'px;max-width:none;"';
+    return ' style="width:' + width + 'px;min-width:' + width + 'px;max-width:' + width + 'px;"';
   }
 
   function columnHeaderHtml(tbl, col, cls, label) {
