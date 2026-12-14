@@ -2053,3 +2053,267 @@
   0%, 70% { box-shadow: 0 0 0 3px var(--accent); }
   100% { box-shadow: 0 0 0 0 transparent; }
 }
+
+
+/* ===== Điều hướng 3 mục chính: IELTS · Vocabulary · Movies ===== */
+.section-nav {
+  display: flex;
+  gap: 8px;
+  margin: 6px 0 22px;
+  padding: 5px;
+  background: var(--inset);
+  border: 2px solid #B4C0D6;
+  border-radius: 12px;
+}
+
+.section-tab {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 10px 8px;
+  border: 2px solid #B4C0D6;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease, box-shadow .15s ease;
+}
+
+.section-tab:hover:not(.active) {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.section-tab.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(47, 93, 227, .25);
+}
+
+.app-section[hidden] {
+  display: none !important;
+}
+
+.section-empty {
+  padding: 40px 20px;
+  text-align: center;
+}
+
+.section-empty-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+
+.section-empty-text {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 14px;
+}
+
+/* ===== Mục Movies ===== */
+.mv-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.mv-count {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+
+.mv-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mv-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+}
+
+.mv-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.mv-stt {
+  min-width: 22px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  color: var(--accent);
+  background: var(--inset);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 2px 7px;
+}
+
+.mv-del, .mv-img-remove {
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 12px;
+  cursor: pointer;
+  line-height: 1;
+  padding: 3px 5px;
+  border-radius: 6px;
+}
+
+.mv-del:hover, .mv-img-remove:hover {
+  color: var(--danger);
+  background: var(--inset);
+}
+
+.mv-img {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border: 2px dashed #B4C0D6;
+  border-radius: 8px;
+  background: var(--inset);
+  overflow: hidden;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mv-img:hover, .mv-img:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.mv-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.mv-img:has(img) {
+  border-style: solid;
+}
+
+.mv-img-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.mv-img-plus {
+  font-size: 24px;
+  line-height: 1;
+  color: var(--accent);
+}
+
+.mv-img-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: rgba(255, 255, 255, .9);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .25);
+}
+
+.mv-title {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 5px 7px;
+  border: 2px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.mv-date {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.mv-date input {
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 4px 1px;
+  border: 2px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 11px;
+  text-align: center;
+}
+
+.mv-date .mv-d, .mv-date .mv-m { flex: 1 1 0; }
+.mv-date .mv-y { flex: 1.6 1 0; }
+.mv-sep { color: var(--ink-muted); font-weight: 700; font-size: 11px; }
+
+.mv-title:focus, .mv-date input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.mv-stars {
+  display: flex;
+  justify-content: center;
+  gap: 0;
+}
+
+.mv-star {
+  border: 0;
+  background: transparent;
+  font-size: 18px;
+  line-height: 1;
+  padding: 0 1px;
+  color: #D3DAE8;
+  cursor: pointer;
+  transition: color .1s ease, transform .1s ease;
+}
+
+.mv-star.on { color: #F5B301; }
+.mv-star:hover { transform: scale(1.15); }
+
+/* Màn hình hẹp: giảm số cột để ô không bị quá bé */
+@media (max-width: 720px) {
+  .mv-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 480px) {
+  .mv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Thanh tìm kiếm của Movies: giống IELTS (căn giữa, rộng khoảng 58% trên màn hình lớn) */
+@media (min-width: 640px) {
+  .mv-search {
+    width: 58%;
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
+.mv-card.search-flash {
+  animation: search-flash 2s ease;
+}

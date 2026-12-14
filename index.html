@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NHẬT KÝ IELTS</title>
+  <title>Journal</title>
   <link rel="icon" type="image/png" href="logo.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="logo.png">
   <link rel="icon" type="image/png" sizes="192x192" href="logo.png">
@@ -25,12 +25,20 @@
       <button type="button" class="top-btn" data-action="open-goals" title="Tùy chỉnh mục tiêu"
         aria-label="Tùy chỉnh mục tiêu"><span
           style="font-size:1.3em; line-height:0.8; display:inline-block;">⚙</span></button>
-      <button type="button" class="top-btn top-btn-account" id="account-btn" data-action="account-btn-click">☁ Đăng
-        nhập</button>
+      <button type="button" class="top-btn top-btn-account" id="account-btn" data-action="account-btn-click">☁ Đăng nhập</button>
     </div>
     <div style="text-align:center;">
-      <h1 style="font-size:44px; margin:8px 0 4px;">NHẬT KÝ HỌC IELTS</h1>
+      <h1 style="font-size:44px; margin:8px 0 4px;">NHẬT KÝ</h1>
     </div>
+
+    <nav class="section-nav" id="section-nav" role="tablist" aria-label="Các mục chính">
+      <button type="button" class="section-tab active" role="tab" data-section="ielts" aria-selected="true">IELTS</button>
+      <button type="button" class="section-tab" role="tab" data-section="vocab" aria-selected="false">Vocabulary</button>
+      <button type="button" class="section-tab" role="tab" data-section="movies" aria-selected="false">Movies</button>
+    </nav>
+
+    <!-- ===== Mục 1: IELTS (toàn bộ nội dung cũ của trang) ===== -->
+    <div class="app-section" id="section-ielts" role="tabpanel">
 
     <div class="section-label">Tiến độ hiện tại</div>
     <div class="stats-grid" id="stats-grid"></div>
@@ -150,6 +158,28 @@
       <div class="card week-summary" id="week-summary"></div>
       <div class="day-list" id="day-list"></div>
     </div>
+
+    </div><!-- /#section-ielts -->
+
+    <!-- ===== Mục 2: Vocabulary ===== -->
+    <div class="app-section" id="section-vocab" role="tabpanel" hidden>
+      <div class="card section-empty">
+        <div class="section-empty-title">Vocabulary</div>
+        <p class="section-empty-text">Mục này đang để trống, sẵn sàng để thêm nội dung.</p>
+      </div>
+    </div>
+
+    <!-- ===== Mục 3: Movies ===== -->
+    <div class="app-section" id="section-movies" role="tabpanel" hidden>
+      <div class="search-bar mv-search" id="movies-search-bar" role="search">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <input type="text" id="movies-search" inputmode="search" enterkeyhint="search" autocomplete="off" spellcheck="false"
+          placeholder="Tìm phim theo tên, số thứ tự hoặc ngày (vd: Inception, 3, 2026…)" aria-label="Tìm phim" />
+        <button type="button" class="search-clear" id="movies-search-clear" aria-label="Xóa tìm kiếm" hidden>×</button>
+        <div id="movies-search-results" class="search-dropdown" role="listbox" style="display:none;"></div>
+      </div>
+      <div id="movies-root"></div>
+    </div>
   </div>
 
   <div class="modal-overlay" id="goals-modal-overlay" data-action="close-goals">
@@ -188,6 +218,8 @@
   </div>
 
   <script src="app.js"></script>
+  <script src="sections.js"></script>
+  <script src="movies.js"></script>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {

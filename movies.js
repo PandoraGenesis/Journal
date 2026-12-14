@@ -1,0 +1,361 @@
+/* Mục Movies: mỗi phim là một ô gồm STT, ảnh, tên phim, ngày xem (ngày/tháng/năm) và đánh giá 5 sao.
+   Dữ liệu lưu ở khóa có tiền tố 'ielts-tracker-' nên được sao lưu và đồng bộ cùng phần còn lại. */
+(function () {
+  var root = document.getElementById('movies-root');
+  if (!root) return;
+
+  var KEY = 'ielts-tracker-movies';
+  var IMG_W = 320, IMG_H = 180; /* ảnh nhỏ để dữ liệu đồng bộ không vượt giới hạn */
+  var movies = [];
+
+  try {
+    var parsed = JSON.parse(localStorage.getItem(KEY) || '[]');
+    if (Array.isArray(parsed)) movies = parsed;
+  } catch (e) { movies = []; }
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(movies)); return true; }
+    catch (e) {
+      console.error(e);
+      alert('Không lưu được dữ liệu (bộ nhớ trình duyệt đầy). Hãy thử xóa bớt ảnh.');
+      return false;
+    }
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function starsHtml(rating, idx) {
+    var out = '';
+    for (var n = 1; n <= 5; n++) {
+      out += '<button type="button" class="mv-star' + (n <= rating ? ' on' : '') + '" data-mv="star" data-i="' + idx + '" data-n="' + n + '" aria-label="' + n + ' sao">★</button>';
+    }
+    return out;
+  }
+
+  function cardHtml(m, i) {
+    var img = m.img
+      ? '<img src="' + esc(m.img) + '" alt="" />'
+      : '<div class="mv-img-empty"><span class="mv-img-plus">+</span><span>Tải ảnh lên</span></div>';
+    return '<div class="card mv-card" data-i="' + i + '">'
+      + '<div class="mv-head">'
+      + '<span class="mv-stt">' + (i + 1) + '</span>'
+      + '<button type="button" class="mv-del" data-mv="delete" data-i="' + i + '" title="Xóa phim này" aria-label="Xóa phim">✕</button>'
+      + '</div>'
+      + '<div class="mv-img" data-mv="pick-img" data-i="' + i + '" role="button" tabindex="0" title="Bấm để chọn ảnh">' + img
+      + (m.img ? '<button type="button" class="mv-img-remove" data-mv="remove-img" data-i="' + i + '" title="Gỡ ảnh" aria-label="Gỡ ảnh">✕</button>' : '')
+      + '</div>'
+      + '<input type="text" class="mv-title" data-mv="title" data-i="' + i + '" value="' + esc(m.title) + '" placeholder="Tên phim" autocomplete="off" />'
+      + '<div class="mv-date" role="group" aria-label="Ngày xem">'
+      + '<input type="text" inputmode="numeric" maxlength="2" class="mv-d" data-mv="d" data-i="' + i + '" value="' + esc(m.d) + '" placeholder="DD" aria-label="Ngày" />'
+      + '<span class="mv-sep">/</span>'
+      + '<input type="text" inputmode="numeric" maxlength="2" class="mv-m" data-mv="m" data-i="' + i + '" value="' + esc(m.m) + '" placeholder="MM" aria-label="Tháng" />'
+      + '<span class="mv-sep">/</span>'
+      + '<input type="text" inputmode="numeric" maxlength="4" class="mv-y" data-mv="y" data-i="' + i + '" value="' + esc(m.y) + '" placeholder="YYYY" aria-label="Năm" />'
+      + '</div>'
+      + '<div class="mv-stars" data-i="' + i + '" role="radiogroup" aria-label="Đánh giá">' + starsHtml(m.rating || 0, i) + '</div>'
+      + '</div>';
+  }
+
+  function render() {
+    var html = '<div class="mv-toolbar">'
+      + '<span class="mv-count">' + movies.length + ' phim</span>'
+      + '<button type="button" class="modal-btn modal-btn-primary" data-mv="add">+ Thêm phim</button>'
+      + '</div>';
+    if (!movies.length) {
+      html += '<div class="card section-empty"><div class="section-empty-title">Chưa có phim nào</div>'
+        + '<p class="section-empty-text">Bấm “Thêm phim” để tạo ô đầu tiên.</p></div>';
+    } else {
+      html += '<div class="mv-grid">' + movies.map(cardHtml).join('') + '</div>';
+    }
+    root.innerHTML = html;
+  }
+
+  /* Cắt ảnh theo tỉ lệ 16:9 rồi thu nhỏ để lưu gọn */
+  function compress(file, cb) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var im = new Image();
+      im.onload = function () {
+        var c = document.createElement('canvas');
+        c.width = IMG_W; c.height = IMG_H;
+        var ctx = c.getContext('2d');
+        var scale = Math.max(IMG_W / im.width, IMG_H / im.height);
+        var w = im.width * scale, h = im.height * scale;
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, IMG_W, IMG_H);
+        ctx.drawImage(im, (IMG_W - w) / 2, (IMG_H - h) / 2, w, h);
+        cb(c.toDataURL('image/jpeg', 0.7));
+      };
+      im.onerror = function () { alert('Không đọc được file ảnh này.'); };
+      im.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  var fileInput = document.createElement('input');
+  fileInput.type = 'file';
+  fileInput.accept = 'image/*';
+  fileInput.style.display = 'none';
+  document.body.appendChild(fileInput);
+  var pickIdx = -1;
+  fileInput.addEventListener('change', function () {
+    var f = fileInput.files && fileInput.files[0];
+    fileInput.value = '';
+    if (!f || pickIdx < 0 || !movies[pickIdx]) return;
+    var idx = pickIdx;
+    compress(f, function (dataUrl) {
+      var prev = movies[idx].img;
+      movies[idx].img = dataUrl;
+      if (!save()) movies[idx].img = prev;
+      render();
+    });
+  });
+
+  function openPicker(idx) { pickIdx = idx; fileInput.click(); }
+
+  root.addEventListener('click', function (ev) {
+    var t = ev.target.closest ? ev.target.closest('[data-mv]') : null;
+    if (!t) return;
+    var act = t.getAttribute('data-mv');
+    var i = parseInt(t.getAttribute('data-i'), 10);
+    if (act === 'add') {
+      movies.push({ img: '', title: '', d: '', m: '', y: '', rating: 0 });
+      save(); render();
+      var cards = root.querySelectorAll('.mv-card');
+      var last = cards[cards.length - 1];
+      if (last) { last.scrollIntoView({ behavior: 'smooth', block: 'center' }); var ti = last.querySelector('.mv-title'); if (ti) ti.focus({ preventScroll: true }); }
+    } else if (act === 'delete') {
+      var name = movies[i] && movies[i].title ? '“' + movies[i].title + '”' : 'phim số ' + (i + 1);
+      if (confirm('Xóa ' + name + '?')) { movies.splice(i, 1); save(); render(); }
+    } else if (act === 'remove-img') {
+      ev.stopPropagation();
+      movies[i].img = ''; save(); render();
+    } else if (act === 'pick-img') {
+      openPicker(i);
+    } else if (act === 'star') {
+      var n = parseInt(t.getAttribute('data-n'), 10);
+      movies[i].rating = movies[i].rating === n ? 0 : n; /* bấm lại đúng sao đang chọn để bỏ đánh giá */
+      save();
+      var box = root.querySelector('.mv-stars[data-i="' + i + '"]');
+      if (box) box.innerHTML = starsHtml(movies[i].rating, i);
+    }
+  });
+
+  root.addEventListener('keydown', function (ev) {
+    if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.getAttribute && ev.target.getAttribute('data-mv') === 'pick-img') {
+      ev.preventDefault();
+      openPicker(parseInt(ev.target.getAttribute('data-i'), 10));
+    }
+  });
+
+  root.addEventListener('input', function (ev) {
+    var t = ev.target;
+    var f = t.getAttribute && t.getAttribute('data-mv');
+    if (!f) return;
+    var i = parseInt(t.getAttribute('data-i'), 10);
+    if (!movies[i]) return;
+    if (f === 'title') {
+      movies[i].title = t.value;
+    } else if (f === 'd' || f === 'm' || f === 'y') {
+      var digits = t.value.replace(/\D/g, '');
+      if (digits !== t.value) t.value = digits;
+      movies[i][f] = digits;
+    } else return;
+    save();
+  });
+
+  /* Rời ô ngày/tháng thì chỉnh về khoảng hợp lệ (ngày 1–31, tháng 1–12) */
+  root.addEventListener('focusout', function (ev) {
+    var t = ev.target;
+    var f = t.getAttribute && t.getAttribute('data-mv');
+    if (f !== 'd' && f !== 'm') return;
+    var i = parseInt(t.getAttribute('data-i'), 10);
+    if (!movies[i] || t.value === '') return;
+    var max = f === 'd' ? 31 : 12;
+    var v = Math.min(max, Math.max(1, parseInt(t.value, 10) || 1));
+    var s = (v < 10 ? '0' : '') + v;
+    t.value = s; movies[i][f] = s; save();
+  });
+
+
+  /* ===== Thanh tìm kiếm: giống bên IELTS (khớp đầu từ, không phân biệt dấu, gợi ý thả xuống) ===== */
+  (function () {
+    var input = document.getElementById('movies-search');
+    var clearBtn = document.getElementById('movies-search-clear');
+    var resultsEl = document.getElementById('movies-search-results');
+    var barEl = document.getElementById('movies-search-bar');
+    if (!input || !resultsEl) return;
+    var MAX_RESULTS = 60;
+    var current = [];
+    var activeIdx = -1;
+
+    function nfc(v) { return String(v === undefined || v === null ? '' : v).normalize('NFC'); }
+    /* Bỏ dấu + hạ chữ thường, giữ nguyên độ dài chuỗi để tô sáng đúng vị trí */
+    function fold(v) {
+      var str = nfc(v), out = '';
+      for (var i = 0; i < str.length; i++) {
+        var ch = str.charAt(i);
+        if (ch === 'đ' || ch === 'Đ') { out += 'd'; continue; }
+        var base = ch.normalize('NFD').charAt(0).toLowerCase().charAt(0);
+        out += base || ch;
+      }
+      return out;
+    }
+
+    function dateText(m) {
+      if (!m.d && !m.m && !m.y) return '';
+      return (m.d || '--') + '/' + (m.m || '--') + '/' + (m.y || '----');
+    }
+
+    function buildIndex() {
+      return movies.map(function (m, i) {
+        var date = dateText(m);
+        /* thêm dạng ngày không có số 0 đầu (5/12/2026) để gõ "5" vẫn ra */
+        var dateAlt = [parseInt(m.d, 10) || '', parseInt(m.m, 10) || '', m.y || ''].filter(Boolean).join('/');
+        return {
+          idx: i,
+          label: String(i + 1),
+          title: m.title || '',
+          date: date,
+          hay: fold(['STT ' + (i + 1), m.title || '', date, dateAlt, m.rating ? m.rating + ' sao' : ''].join(' ')),
+          has: !!(m.title || m.img || date || m.rating)
+        };
+      });
+    }
+
+    /* Từ khóa khớp theo ĐẦU TỪ; số khớp nguyên con số */
+    function tokenRegex(tk) {
+      var e = tk.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return /^\d+$/.test(tk)
+        ? new RegExp('(^|[^0-9])(' + e + ')(?![0-9])', 'g')
+        : new RegExp('(^|[^a-z0-9])(' + e + ')', 'g');
+    }
+    function hits(re, folded) { re.lastIndex = 0; return re.test(folded); }
+
+    function runSearch(q) {
+      var tokens = fold(q).split(/\s+/).filter(Boolean);
+      if (!tokens.length) return { regs: [], list: [] };
+      var regs = tokens.map(tokenRegex);
+      var list = buildIndex().filter(function (it) {
+        return regs.every(function (re) { return hits(re, it.hay); });
+      });
+      list.sort(function (a, b) { return (b.has ? 1 : 0) - (a.has ? 1 : 0); });
+      return { regs: regs, list: list };
+    }
+
+    function highlight(text, regs) {
+      var raw = nfc(text), f = fold(raw), ranges = [];
+      regs.forEach(function (re) {
+        re.lastIndex = 0;
+        var m;
+        while ((m = re.exec(f)) !== null) {
+          var st = m.index + m[1].length;
+          ranges.push([st, st + m[2].length]);
+        }
+      });
+      if (!ranges.length) return esc(raw);
+      ranges.sort(function (a, b) { return a[0] - b[0]; });
+      var merged = [ranges[0].slice()];
+      for (var i = 1; i < ranges.length; i++) {
+        var last = merged[merged.length - 1];
+        if (ranges[i][0] <= last[1]) last[1] = Math.max(last[1], ranges[i][1]);
+        else merged.push(ranges[i].slice());
+      }
+      var out = '', pos = 0;
+      merged.forEach(function (m) {
+        out += esc(raw.slice(pos, m[0])) + '<mark>' + esc(raw.slice(m[0], m[1])) + '</mark>';
+        pos = m[1];
+      });
+      return out + esc(raw.slice(pos));
+    }
+
+    var ICON = '<svg class="si-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>';
+
+    function isOpen() { return resultsEl.style.display !== 'none'; }
+    function closeDropdown() { resultsEl.style.display = 'none'; activeIdx = -1; }
+
+    function setActive(i, scroll) {
+      activeIdx = i;
+      var rows = resultsEl.querySelectorAll('.si');
+      rows.forEach(function (row, k) { row.classList.toggle('active', k === i); });
+      if (scroll && rows[i] && rows[i].scrollIntoView) rows[i].scrollIntoView({ block: 'nearest' });
+    }
+
+    function update() {
+      var q = input.value;
+      clearBtn.hidden = !q;
+      if (!fold(q).trim()) { current = []; resultsEl.innerHTML = ''; closeDropdown(); return; }
+      var res = runSearch(q);
+      current = res.list.slice(0, MAX_RESULTS);
+      resultsEl.style.display = '';
+      if (!res.list.length) {
+        resultsEl.innerHTML = '<div class="search-empty">Không tìm thấy phim nào khớp “' + esc(q.trim()) + '”</div>';
+        activeIdx = -1;
+        return;
+      }
+      resultsEl.innerHTML = current.map(function (it, i) {
+        return '<div class="si' + (it.has ? '' : ' is-empty') + '" role="option" data-si="' + i + '">' + ICON
+          + '<div class="si-body"><div class="si-main">' + highlight(it.label + (it.title ? ' · ' + it.title : ''), res.regs) + '</div></div>'
+          + (it.date ? '<span class="si-meta">' + esc(it.date) + '</span>' : '')
+          + '</div>';
+      }).join('') + (res.list.length > MAX_RESULTS
+        ? '<div class="search-more">Còn ' + (res.list.length - MAX_RESULTS) + ' phim nữa, gõ thêm để lọc</div>' : '');
+      setActive(0, false);
+      resultsEl.scrollTop = 0;
+    }
+
+    function clearSearch() { input.value = ''; update(); }
+
+    function openResult(i) {
+      var it = current[i];
+      if (!it) return;
+      input.value = '';
+      clearBtn.hidden = true;
+      current = [];
+      resultsEl.innerHTML = '';
+      closeDropdown();
+      input.blur();
+      var card = root.querySelector('.mv-card[data-i="' + it.idx + '"]');
+      if (card) {
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        card.classList.add('search-flash');
+        setTimeout(function () { card.classList.remove('search-flash'); }, 2000);
+      }
+    }
+
+    input.addEventListener('input', update);
+    input.addEventListener('focus', function () { if (input.value.trim()) update(); });
+    input.addEventListener('keydown', function (ev) {
+      if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+        ev.preventDefault();
+        if (!isOpen()) { update(); return; }
+        if (!current.length) return;
+        var step = ev.key === 'ArrowDown' ? 1 : -1;
+        setActive((activeIdx + step + current.length) % current.length, true);
+      } else if (ev.key === 'Enter') {
+        ev.preventDefault();
+        if (current.length) openResult(activeIdx >= 0 ? activeIdx : 0);
+      } else if (ev.key === 'Escape') {
+        if (isOpen()) closeDropdown(); else clearSearch();
+      }
+    });
+    clearBtn.addEventListener('click', function () { clearSearch(); input.focus(); });
+    resultsEl.addEventListener('mousedown', function (ev) { ev.preventDefault(); });
+    resultsEl.addEventListener('mousemove', function (ev) {
+      var row = ev.target.closest ? ev.target.closest('.si') : null;
+      if (row) { var i = parseInt(row.dataset.si, 10); if (i !== activeIdx) setActive(i, false); }
+    });
+    resultsEl.addEventListener('click', function (ev) {
+      var row = ev.target.closest ? ev.target.closest('.si') : null;
+      if (row) openResult(parseInt(row.dataset.si, 10));
+    });
+    document.addEventListener('mousedown', function (ev) {
+      if (barEl && !barEl.contains(ev.target)) closeDropdown();
+    });
+  })();
+
+  render();
+})();
