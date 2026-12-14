@@ -3061,7 +3061,8 @@
 }
 
 .vocab-table {
-  width: 100%;
+  width: max-content;
+  min-width: 100%;
   border-collapse: collapse;
   font-size: 12px;
 }
@@ -3074,14 +3075,14 @@
   color: #06281E;
   font-weight: 700;
   text-align: center;
-  padding: 7px 8px;
+  padding: 9px 12px;
   border-bottom: 2px solid #059669;
   border-right: 1px solid #10B981;
   white-space: nowrap;
 }
 
 .vocab-table tbody td {
-  padding: 4px 6px;
+  padding: 5px 8px;
   border-bottom: 1px solid var(--border);
   border-right: 1px solid var(--border);
   color: var(--ink);
@@ -3203,15 +3204,15 @@
   color: #06281E;
 }
 
-.vocab-th-vocab { min-width: 132px; }
-.vocab-th-ipa   { min-width: 112px; }
-.vocab-th-pos   { min-width: 116px; }
-.vocab-th-med   { min-width: 138px; }
-.vocab-th-wide  { min-width: 190px; }
-.vocab-th-check { min-width: 70px; }
-.vocab-th-proc  { min-width: 240px; }
-.vocab-th-pct   { min-width: 72px; }
-.vocab-th-bar   { min-width: 122px; }
+.vocab-th-vocab { min-width: 150px; }
+.vocab-th-ipa   { min-width: 128px; }
+.vocab-th-pos   { min-width: 132px; }
+.vocab-th-med   { min-width: 156px; }
+.vocab-th-wide  { min-width: 220px; }
+.vocab-th-check { min-width: 82px; }
+.vocab-th-proc  { min-width: 260px; }
+.vocab-th-pct   { min-width: 82px; }
+.vocab-th-bar   { min-width: 140px; }
 
 .vocab-table th.vocab-th-act,
 .vocab-table td.vocab-td-act {
