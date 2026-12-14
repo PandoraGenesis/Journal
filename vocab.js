@@ -1403,7 +1403,7 @@
       var isEditing = editingId === t.id;
       var inner = isEditing
         ? '<input type="text" class="vocab-tab-input" id="vocab-rename-input" value="' + esc(t.name) + '" maxlength="40" autocomplete="off" aria-label="Đổi tên mục" />'
-        : '<span class="vocab-tab-label" title="Nhấp đúp để đổi tên">' + esc(t.name) + '</span>'
+        : '<span class=\"vocab-tab-label\" title=\"' + esc(t.name) + ' (nhấp đúp để đổi tên)\">' + esc(t.name) + '</span>'
           + '<button type="button" class="vocab-tab-caret" data-vb="open-menu" data-id="' + esc(t.id) + '" title="Tùy chỉnh mục" aria-label="Tùy chỉnh mục ' + esc(t.name) + '" aria-haspopup="menu" aria-expanded="' + (menuState && menuState.id === t.id ? 'true' : 'false') + '">▾</button>';
 
       return '<div class="vocab-tab' + (isActive ? ' active' : '') + (isEditing ? ' is-editing' : '') + '" role="tab" tabindex="' + (isEditing ? '-1' : '0') + '" aria-selected="' + (isActive ? 'true' : 'false') + '" data-vb="select-tab" data-id="' + esc(t.id) + '" style="--tab-color:' + esc(t.color) + ';">'

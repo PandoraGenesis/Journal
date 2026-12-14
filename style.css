@@ -2360,22 +2360,31 @@
 
 .vocab-tab {
   position: relative;
-  flex: 0 0 auto;
+  /* Co lại và giãn đều để thấy đủ các mục trên một hàng */
+  flex: 1 1 auto;
+  min-width: 0;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 8px 9px 7px 11px;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 4px 5px 6px;
   background: var(--surface);
   color: var(--ink);
   border-right: 1px solid var(--border);
-  border-bottom: 4px solid var(--tab-color, var(--accent));
-  font-size: 12.5px;
+  border-bottom: 3px solid var(--tab-color, var(--accent));
+  font-size: 12px;
   font-weight: 500;
   line-height: 1.25;
   white-space: nowrap;
   cursor: pointer;
   user-select: none;
   transition: background .12s ease, color .12s ease;
+}
+
+.vocab-tab-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .vocab-tab:last-child {
@@ -2413,11 +2422,12 @@
   border: 0;
   background: transparent;
   color: var(--ink-muted);
-  font-size: 10px;
+  font-size: 9px;
   line-height: 1;
-  padding: 3px 4px;
+  padding: 3px 2px;
   border-radius: 4px;
   cursor: pointer;
+  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
