@@ -2174,6 +2174,28 @@
     startRename(tabEl.getAttribute('data-id'));
   });
 
+  /* Chiều rộng bảng = tổng chiều rộng các cột đã đặt, không tự giãn ra. */
+  function syncTableWidths() {
+    var tables = root.querySelectorAll('.vocab-table');
+    for (var t = 0; t < tables.length; t++) {
+      var ths = tables[t].querySelectorAll('thead th');
+      var sum = 0;
+      for (var i = 0; i < ths.length; i++) {
+        if (ths[i].style.display === 'none') continue;
+        sum += parseFloat(ths[i].style.width) || parseFloat(window.getComputedStyle(ths[i]).width) || 0;
+      }
+      if (sum) tables[t].style.width = Math.round(sum) + 'px';
+    }
+  }
+  if (window.MutationObserver) {
+    var syncQueued = false;
+    new MutationObserver(function () {
+      if (syncQueued) return;
+      syncQueued = true;
+      window.requestAnimationFrame(function () { syncQueued = false; syncTableWidths(); });
+    }).observe(root, { childList: true, subtree: true });
+  }
+
   root.addEventListener('pointerdown', function (ev) {
     var handle = ev.target.closest ? ev.target.closest('[data-vb="resize-col"]') : null;
     if (!handle) return;
@@ -2198,7 +2220,7 @@
   document.addEventListener('pointermove', function (ev) {
     if (!colResize) return;
     ev.preventDefault();
-    var minWidth = colResize.col === 'action' ? 30 : (colResize.col === 'id' ? 38 : 70);
+    var minWidth = colResize.col === 'action' ? 40 : (colResize.col === 'id' ? 56 : 70);
     var width = Math.round(Math.max(minWidth, colResize.startWidth + ev.clientX - colResize.startX));
     var cells = colResize.table.querySelectorAll('[data-vb-col="' + colResize.col + '"]');
     for (var i = 0; i < cells.length; i++) {
@@ -2209,6 +2231,7 @@
     if (colResize.col === 'id') {
       colResize.table.style.setProperty('--vocab-id-width', width + 'px');
     }
+    syncTableWidths();
   });
 
   document.addEventListener('pointerup', function () {
