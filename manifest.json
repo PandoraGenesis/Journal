@@ -1,7 +1,7 @@
 {
-  "name": "Nhật ký IELTS",
-  "short_name": "IELTS Tracker",
-  "description": "Ứng dụng theo dõi tiến độ học và luyện thi IELTS",
+  "name": "English Journal",
+  "short_name": "English Journal",
+  "description": "Nhật ký theo dõi tiến độ học và luyện thi tiếng Anh",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#ffffff",

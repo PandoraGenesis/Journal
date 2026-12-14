@@ -3595,7 +3595,7 @@ const SKILLS = [
         let payload;
         try { payload = JSON.parse(reader.result); } catch (e) { alert('File không hợp lệ (không đọc được JSON).'); return; }
         const data = payload && payload.data;
-        if (!data || typeof data !== 'object') { alert('File không đúng định dạng sao lưu của IELTS Tracker.'); return; }
+        if (!data || typeof data !== 'object') { alert('File không đúng định dạng sao lưu của English Journal.'); return; }
         const keys = Object.keys(data).filter((k) => k.indexOf(BACKUP_PREFIX) === 0 && typeof data[k] === 'string');
         if (!keys.length) { alert('File sao lưu không có dữ liệu nào.'); return; }
         if (!confirm('Khôi phục sẽ GHI ĐÈ toàn bộ dữ liệu hiện có trên trình duyệt này bằng dữ liệu trong file. Tiếp tục?')) return;
