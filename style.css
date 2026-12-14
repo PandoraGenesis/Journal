@@ -3109,7 +3109,7 @@
 
 .vocab-sticky-2 {
   position: sticky;
-  left: 38px;
+  left: var(--vocab-id-width, 38px);
   z-index: 1;
   box-shadow: 2px 0 4px rgba(22, 35, 61, .06);
 }
@@ -3143,7 +3143,37 @@
 }
 
 .vocab-sheet-table.is-merge-mode .vocab-sticky-2 {
-  left: 62px;
+  left: var(--vocab-id-width, 62px);
+}
+
+.vocab-table thead th {
+  position: sticky;
+}
+
+.vocab-col-resizer {
+  position: absolute;
+  top: 0;
+  right: -5px;
+  width: 10px;
+  height: 100%;
+  cursor: col-resize;
+  touch-action: none;
+  z-index: 8;
+}
+
+.vocab-col-resizer:hover,
+.vocab-table.is-resizing-columns .vocab-col-resizer {
+  background: rgba(5, 150, 105, .18);
+}
+
+.vocab-table.is-resizing-columns,
+.vocab-table.is-resizing-columns * {
+  user-select: none;
+}
+
+.vocab-is-resizing-columns,
+.vocab-is-resizing-columns * {
+  cursor: col-resize !important;
 }
 
 .vocab-merge-bar {
