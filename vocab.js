@@ -1148,6 +1148,21 @@
             + '<td class="vocab-td-pct"' + columnWidthStyle(tbl, 'pct') + ' data-vb-col="pct" data-vb-pct="' + ri + '">' + pct + '%</td>'
             + '<td class="vocab-td-bar"' + columnWidthStyle(tbl, 'bar') + ' data-vb-col="bar" data-vb-bar="' + ri + '">' + renderBarHtml(pct) + '</td>'
             + '<td class="vocab-td-act"' + columnWidthStyle(tbl, 'action') + ' data-vb-col="action"><button type="button" class="vocab-row-del" data-vb="del-row" data-tid="' + esc(tbl.id) + '" data-r="' + ri + '" title="Xóa dòng" aria-label="Xóa dòng">✕</button></td>'
+            + '<td class="vocab-td-input vocab-sticky-2"><input type="text" class="vocab-cell-input vocab-cell-vocab" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="vocabulary" value="' + esc(r.vocabulary) + '" placeholder="Nhập từ…" autocomplete="off" /></td>'
+            + '<td class="vocab-td-input"><input type="text" class="vocab-cell-input vocab-cell-ipa" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="phonetic" value="' + esc(r.phonetic) + '" placeholder="/ipa/" autocomplete="off" /></td>'
+            + '<td class="vocab-td-pos"><button type="button" class="vocab-pos-btn" data-vb="open-pos" data-tid="' + esc(tbl.id) + '" data-r="' + ri + '">' + renderPosCellHtml(r.pos) + '</button></td>'
+            + '<td class="vocab-td-input"><input type="text" class="vocab-cell-input" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="meaning" value="' + esc(r.meaning) + '" placeholder="Nghĩa…" autocomplete="off" /></td>'
+            + '<td class="vocab-td-area"><div class="vocab-cell-area" contenteditable="true" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="definition" data-placeholder="English definition…" title="Dùng \\( ... \\), \\[ ... \\] hoặc nhập trực tiếp \\sqrt{...}">' + esc(r.definition) + '</div></td>'
+            + '<td class="vocab-td-area"><div class="vocab-cell-area" contenteditable="true" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="synonym" data-placeholder="Synonyms…">' + esc(r.synonym) + '</div></td>'
+            + '<td class="vocab-td-area"><div class="vocab-cell-area" contenteditable="true" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="antonym" data-placeholder="Antonyms…">' + esc(r.antonym) + '</div></td>'
+            + '<td class="vocab-td-area"><div class="vocab-cell-area" contenteditable="true" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="example" data-placeholder="Example sentence…">' + esc(r.example) + '</div></td>'
+            + '<td class="vocab-td-word" data-vb-word="' + ri + '">' + (r.meaning ? esc(r.meaning) : '<span class="vocab-check-empty">—</span>') + '</td>'
+            + '<td class="vocab-td-input"><input type="text" class="vocab-cell-input" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="revision" value="' + esc(r.revision) + '" placeholder="Ôn lại từ…" autocomplete="off" /></td>'
+            + '<td class="vocab-td-check" data-vb-check="' + ri + '">' + renderCheckBadgeHtml(r) + '</td>'
+            + '<td class="vocab-td-proc"><div class="vocab-proc-grid">' + ticksHtml + '</div></td>'
+            + '<td class="vocab-td-pct" data-vb-pct="' + ri + '">' + pct + '%</td>'
+            + '<td class="vocab-td-bar" data-vb-bar="' + ri + '">' + renderBarHtml(pct) + '</td>'
+            + '<td class="vocab-td-act"><button type="button" class="vocab-row-del" data-vb="del-row" data-tid="' + esc(tbl.id) + '" data-r="' + ri + '" title="Xóa dòng" aria-label="Xóa dòng">✕</button></td>'
             + '</tr>';
         }).join('')
       : '<tr><td colspan="16" class="vocab-table-empty">' + (tbl.rows.length ? 'Không có từ nào khớp bộ lọc.' : 'Bảng chưa có từ nào. Bấm “+ Thêm từ” hoặc “Nhập dữ liệu”.') + '</td></tr>';
@@ -1216,6 +1231,98 @@
       + '</div>';
   }
 
+  function getDefinitionRow(cell) {
+    var tab = ensureActiveTab();
+    var tableIndex = findTableIndex(tab, cell.getAttribute('data-vb-tid'));
+    var rowIndex = parseInt(cell.getAttribute('data-vb-r'), 10);
+    if (tableIndex === -1 || isNaN(rowIndex)) return null;
+    return tab.tables[tableIndex].rows[rowIndex] || null;
+  }
+
+  function restoreDefinitionSource(cell) {
+    var row = getDefinitionRow(cell);
+    if (!row) return;
+    if (window.MathJax && window.MathJax.typesetClear) {
+      window.MathJax.typesetClear([cell]);
+    }
+    cell.textContent = row.definition || '';
+  }
+
+  function latexGroupEnd(source, start) {
+    var depth = 0;
+    for (var i = start; i < source.length; i++) {
+      if (source.charAt(i) === '\\') {
+        i++;
+      } else if (source.charAt(i) === '{') {
+        depth++;
+      } else if (source.charAt(i) === '}' && --depth === 0) {
+        return i + 1;
+      }
+    }
+    return -1;
+  }
+
+  function formatBareLatex(source) {
+    if (/\\\(|\\\[/.test(source)) return source;
+
+    var argumentCounts = {
+      sqrt: 1, frac: 2, dfrac: 2, tfrac: 2, text: 1, overline: 1,
+      underline: 1, hat: 1, bar: 1, vec: 1, mathrm: 1, mathbf: 1,
+      alpha: 0, beta: 0, gamma: 0, delta: 0, theta: 0, lambda: 0,
+      mu: 0, pi: 0, sigma: 0, omega: 0, infty: 0, cdot: 0, times: 0
+    };
+    var commandPattern = /\\([A-Za-z]+)\*?/g;
+    var output = '';
+    var cursor = 0;
+    var match;
+
+    while ((match = commandPattern.exec(source))) {
+      if (!Object.prototype.hasOwnProperty.call(argumentCounts, match[1])) continue;
+      var end = commandPattern.lastIndex;
+      var argumentCount = argumentCounts[match[1]];
+      var valid = true;
+
+      for (var arg = 0; arg < argumentCount; arg++) {
+        while (/\s/.test(source.charAt(end))) end++;
+        if (source.charAt(end) !== '{') {
+          valid = false;
+          break;
+        }
+        end = latexGroupEnd(source, end);
+        if (end === -1) {
+          valid = false;
+          break;
+        }
+      }
+
+      if (!valid || end <= cursor) continue;
+      output += source.slice(cursor, match.index) + '\\(' + source.slice(match.index, end) + '\\)';
+      cursor = end;
+      commandPattern.lastIndex = end;
+    }
+
+    return cursor ? output + source.slice(cursor) : source;
+  }
+
+  function typesetDefinition(cell) {
+    var row = getDefinitionRow(cell);
+    if (!row || document.activeElement === cell) return;
+    if (!window.MathJax || !window.MathJax.typesetPromise) return;
+    var source = formatBareLatex(row.definition || '');
+    if (!/\\\(|\\\[/.test(source)) return;
+    if (window.MathJax.typesetClear) {
+      window.MathJax.typesetClear([cell]);
+    }
+    cell.textContent = source;
+    window.MathJax.typesetPromise([cell]).catch(function (error) {
+      console.error('Could not render LaTeX in Definition:', error);
+    });
+  }
+
+  function typesetDefinitions() {
+    root.querySelectorAll('[data-vb-field="definition"]').forEach(typesetDefinition);
+  }
+
   function render() {
     var scrollEl = root.querySelector('.vocab-tabs-scroll');
     var prevScroll = scrollEl ? scrollEl.scrollLeft : 0;
@@ -1278,6 +1385,8 @@
       + '</div>'
       + bodyHtml
       + renderImportModalHtml();
+
+    typesetDefinitions();
 
     var newScrollEl = root.querySelector('.vocab-tabs-scroll');
     if (newScrollEl) newScrollEl.scrollLeft = prevScroll;
@@ -1899,6 +2008,27 @@
       }
     }
   });
+
+  root.addEventListener('mousedown', function (ev) {
+    var cell = ev.target.closest ? ev.target.closest('[data-vb-field="definition"]') : null;
+    if (cell) restoreDefinitionSource(cell);
+  });
+
+  root.addEventListener('focusin', function (ev) {
+    var cell = ev.target.closest ? ev.target.closest('[data-vb-field="definition"]') : null;
+    if (cell && cell.getAttribute && cell.getAttribute('data-vb-field') === 'definition') {
+      restoreDefinitionSource(cell);
+    }
+  });
+
+  root.addEventListener('focusout', function (ev) {
+    var cell = ev.target.closest ? ev.target.closest('[data-vb-field="definition"]') : null;
+    if (cell && cell.getAttribute && cell.getAttribute('data-vb-field') === 'definition') {
+      typesetDefinition(cell);
+    }
+  });
+
+  document.addEventListener('mathjax-ready', typesetDefinitions);
 
   /* Dán vào ô văn bản chỉ lấy chữ thuần, tránh chèn HTML rác */
   root.addEventListener('paste', function (ev) {
