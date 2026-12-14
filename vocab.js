@@ -62,6 +62,26 @@
   var mergeModeTid = null;    /* id bảng đang ở chế độ gộp cột ID */
   var mergeSelected = {};     /* { [rowIdx]: true } các dòng được chọn để gộp ID */
   var colResize = null;       /* { tid, col, table, startX, startWidth } */
+  var columnMenuTid = null;   /* id bảng đang mở menu ẩn/hiện cột */
+
+  var VOCAB_COLUMNS = [
+    { id: 'id', label: 'ID' },
+    { id: 'vocabulary', label: 'Vocabulary' },
+    { id: 'phonetic', label: 'Phonetic' },
+    { id: 'pos', label: 'Part of Speech' },
+    { id: 'meaning', label: 'Meaning' },
+    { id: 'definition', label: 'Definition' },
+    { id: 'synonym', label: 'Synonym' },
+    { id: 'antonym', label: 'Antonym' },
+    { id: 'example', label: 'Example' },
+    { id: 'word', label: 'Word' },
+    { id: 'revision', label: 'Revision' },
+    { id: 'check', label: 'Check' },
+    { id: 'process', label: 'Process' },
+    { id: 'pct', label: 'Complete' },
+    { id: 'bar', label: 'Bar' },
+    { id: 'action', label: 'Nút xóa' }
+  ];
 
   function emptyProcess() {
     return [false, false, false, false, false, false, false, false, false, false];
@@ -83,11 +103,26 @@
     };
   }
 
+  function getPosOptions() {
+    var options = POS_OPTIONS.slice();
+    var custom = state && Array.isArray(state.customPosOptions) ? state.customPosOptions : [];
+    custom.forEach(function (value) {
+      var name = String(value || '').trim();
+      if (!name) return;
+      var exists = options.some(function (opt) {
+        return opt.value.toLowerCase() === name.toLowerCase();
+      });
+      if (!exists) options.push({ value: name, bg: '#DBEAFE', fg: '#1D4ED8' });
+    });
+    return options;
+  }
+
   function normalizePos(val) {
     var s = String(val == null ? '' : val).trim();
     if (!s) return '';
-    for (var i = 0; i < POS_OPTIONS.length; i++) {
-      if (POS_OPTIONS[i].value.toLowerCase() === s.toLowerCase()) return POS_OPTIONS[i].value;
+    var options = getPosOptions();
+    for (var i = 0; i < options.length; i++) {
+      if (options[i].value.toLowerCase() === s.toLowerCase()) return options[i].value;
     }
     var low = s.toLowerCase();
     if (low === 'n' || low === 'n.') return 'Noun';
@@ -157,14 +192,21 @@
     if (tbl && tbl.columnWidths && typeof tbl.columnWidths === 'object' && !Array.isArray(tbl.columnWidths)) {
       Object.keys(tbl.columnWidths).forEach(function (col) {
         var width = parseInt(tbl.columnWidths[col], 10);
-        if (!isNaN(width) && width >= 30 && width <= 600) columnWidths[col] = width;
+        if (!isNaN(width) && width >= 30) columnWidths[col] = width;
+      });
+    }
+    var hiddenColumns = {};
+    if (tbl && tbl.hiddenColumns && typeof tbl.hiddenColumns === 'object' && !Array.isArray(tbl.hiddenColumns)) {
+      Object.keys(tbl.hiddenColumns).forEach(function (col) {
+        if (tbl.hiddenColumns[col]) hiddenColumns[col] = true;
       });
     }
     return {
       id: (tbl && typeof tbl.id === 'string' && tbl.id) ? tbl.id : ('tbl-' + (idx + 1)),
       title: (tbl && typeof tbl.title === 'string' && tbl.title.trim()) ? tbl.title : ('Bảng ' + (idx + 1)),
       rows: rows,
-      columnWidths: columnWidths
+      columnWidths: columnWidths,
+      hiddenColumns: hiddenColumns
     };
   }
 
@@ -192,11 +234,17 @@
           var tabs = parsed.tabs
             .filter(function (t) { return t && typeof t.id === 'string' && typeof t.name === 'string'; })
             .map(sanitizeTab);
-          return { tabs: tabs };
+          var customPosOptions = Array.isArray(parsed.customPosOptions)
+            ? parsed.customPosOptions.map(function (value) { return String(value || '').trim(); })
+              .filter(function (value, index, arr) {
+                return value && arr.indexOf(value) === index;
+              })
+            : [];
+          return { tabs: tabs, customPosOptions: customPosOptions };
         }
       }
     } catch (e) { /* bỏ qua dữ liệu lỗi */ }
-    return { tabs: cloneDefaults() };
+    return { tabs: cloneDefaults(), customPosOptions: [] };
   }
 
   function saveState() {
@@ -336,8 +384,9 @@
   }
 
   function posStyle(val) {
-    for (var i = 0; i < POS_OPTIONS.length; i++) {
-      if (POS_OPTIONS[i].value === val) return POS_OPTIONS[i];
+    var options = getPosOptions();
+    for (var i = 0; i < options.length; i++) {
+      if (options[i].value === val) return options[i];
     }
     return null;
   }
@@ -887,15 +936,23 @@
     if (tIdx === -1 || !tab.tables[tIdx].rows[posMenuState.rowIdx]) return '';
     var curVal = tab.tables[tIdx].rows[posMenuState.rowIdx].pos;
 
-    var items = POS_OPTIONS.map(function (opt) {
+    var items = getPosOptions().map(function (opt) {
       var on = curVal === opt.value;
       return '<button type="button" class="vocab-pos-opt' + (on ? ' active' : '') + '" data-vb="set-pos" data-tid="' + esc(posMenuState.tid) + '" data-r="' + posMenuState.rowIdx + '" data-pos="' + esc(opt.value) + '">'
         + '<span class="vocab-pos-chip" style="background:' + opt.bg + '; color:' + opt.fg + ';">' + esc(opt.value) + '</span>'
         + '</button>';
     }).join('');
 
+    var addPosHtml = posMenuState.addMode
+      ? '<form class="vocab-pos-add-form" id="vocab-pos-add-form">'
+        + '<input type="text" id="vocab-pos-add-input" maxlength="40" placeholder="Tên lựa chọn…" autocomplete="off" />'
+        + '<button type="submit">Thêm</button>'
+        + '</form>'
+      : '<button type="button" class="vocab-pos-add" data-vb="toggle-add-pos">+ Thêm lựa chọn</button>';
+
     return '<div class="vocab-pos-menu" id="vocab-pos-menu" role="listbox" style="left:' + posMenuState.left + 'px; top:' + posMenuState.top + 'px;">'
       + items
+      + addPosHtml
       + (curVal ? '<button type="button" class="vocab-pos-clear" data-vb="set-pos" data-tid="' + esc(posMenuState.tid) + '" data-r="' + posMenuState.rowIdx + '" data-pos="">Bỏ chọn</button>' : '')
       + '</div>';
   }
@@ -1031,8 +1088,10 @@
   function columnWidthStyle(tbl, col) {
     var widths = tbl && tbl.columnWidths ? tbl.columnWidths : null;
     var width = widths && parseInt(widths[col], 10);
-    if (!width || isNaN(width)) return '';
-    return ' style="width:' + width + 'px;min-width:' + width + 'px;max-width:' + width + 'px;"';
+    var styles = [];
+    if (width && !isNaN(width)) styles.push('width:' + width + 'px', 'min-width:' + width + 'px');
+    if (tbl && tbl.hiddenColumns && tbl.hiddenColumns[col]) styles.push('display:none');
+    return styles.length ? ' style="' + styles.join(';') + ';"' : '';
   }
 
   function columnHeaderHtml(tbl, col, cls, label) {
@@ -1150,7 +1209,12 @@
             + '<td class="vocab-td-act"' + columnWidthStyle(tbl, 'action') + ' data-vb-col="action"><button type="button" class="vocab-row-del" data-vb="del-row" data-tid="' + esc(tbl.id) + '" data-r="' + ri + '" title="Xóa dòng" aria-label="Xóa dòng">✕</button></td>'
             + '</tr>';
         }).join('')
-      : '<tr><td colspan="16" class="vocab-table-empty">' + (tbl.rows.length ? 'Không có từ nào khớp bộ lọc.' : 'Bảng chưa có từ nào. Bấm “+ Thêm từ” hoặc “Nhập dữ liệu”.') + '</td></tr>';
+      : (function () {
+          var visibleColumnCount = VOCAB_COLUMNS.filter(function (col) {
+            return !(tbl.hiddenColumns && tbl.hiddenColumns[col.id]);
+          }).length;
+          return '<tr><td colspan="' + visibleColumnCount + '" class="vocab-table-empty">' + (tbl.rows.length ? 'Không có từ nào khớp bộ lọc.' : 'Bảng chưa có từ nào. Bấm “+ Thêm từ” hoặc “Nhập dữ liệu”.') + '</td></tr>';
+        })();
 
     var isEditingTitle = editingTableId === tbl.id;
     var titleHtml = isEditingTitle
@@ -1163,6 +1227,23 @@
     var isBatching = batchLookupTid === tbl.id;
     var idWidth = tbl.columnWidths && parseInt(tbl.columnWidths.id, 10);
     if (!idWidth || isNaN(idWidth)) idWidth = isMergeMode ? 62 : 38;
+    var hiddenCount = 0;
+    VOCAB_COLUMNS.forEach(function (col) {
+      if (tbl.hiddenColumns && tbl.hiddenColumns[col.id]) hiddenCount++;
+    });
+    var columnMenuHtml = columnMenuTid === tbl.id
+      ? '<div class="vocab-column-menu">'
+        + '<div class="vocab-column-menu-head">Hiển thị cột</div>'
+        + VOCAB_COLUMNS.map(function (col) {
+          var checked = !(tbl.hiddenColumns && tbl.hiddenColumns[col.id]);
+          return '<label class="vocab-column-option">'
+            + '<input type="checkbox" data-vb-toggle-column="' + esc(tbl.id) + '" data-col="' + col.id + '"' + (checked ? ' checked' : '') + ' />'
+            + '<span>' + esc(col.label) + '</span>'
+            + '</label>';
+        }).join('')
+        + '<button type="button" class="vocab-column-show-all" data-vb="show-all-columns" data-tid="' + esc(tbl.id) + '">Hiện tất cả</button>'
+        + '</div>'
+      : '';
 
     return '<div class="card vocab-table-card" data-tid="' + esc(tbl.id) + '">'
       + '<div class="vocab-table-card-head">'
@@ -1180,6 +1261,10 @@
       + '<input type="search" class="vocab-filter-input" data-vb-filter="' + esc(tbl.id) + '" value="' + esc(qStr) + '" placeholder="Lọc nhanh trong “' + esc(tbl.title) + '”…" autocomplete="off" />'
       + '<div class="vocab-table-tools-right">'
       + '<button type="button" class="vocab-action-btn" data-vb="reset-column-widths" data-tid="' + esc(tbl.id) + '">Reset cột</button>'
+      + '<div class="vocab-column-menu-wrap">'
+      + '<button type="button" class="vocab-action-btn' + (hiddenCount ? ' is-accent' : '') + '" data-vb="toggle-column-menu" data-tid="' + esc(tbl.id) + '">Cột' + (hiddenCount ? ' (' + hiddenCount + ')' : '') + '</button>'
+      + columnMenuHtml
+      + '</div>'
       + '<button type="button" class="vocab-action-btn' + (isMergeMode ? ' is-accent' : '') + '" data-vb="toggle-merge-mode" data-tid="' + esc(tbl.id) + '"' + (tbl.rows.length < 2 && !hasMerged ? ' disabled' : '') + '>Gộp ID</button>'
       + '<button type="button" class="vocab-action-btn" data-vb="batch-lookup" data-tid="' + esc(tbl.id) + '"' + (isBatching ? ' disabled' : '') + '>' + (isBatching ? 'Đang tra…' : 'Tra từ tự động') + '</button>'
       + '<button type="button" class="vocab-action-btn is-accent" data-vb="add-row" data-tid="' + esc(tbl.id) + '">+ Thêm từ</button>'
@@ -1440,7 +1525,7 @@
     var left = (btnRect.left - panelRect.left) / scale;
     left = Math.max(4, Math.min(left, panelW - menuW - 4));
     var top = (btnRect.bottom - panelRect.top) / scale + 4;
-    posMenuState = { tid: tid, rowIdx: rowIdx, left: Math.round(left), top: Math.round(top) };
+    posMenuState = { tid: tid, rowIdx: rowIdx, left: Math.round(left), top: Math.round(top), addMode: false };
     render();
   }
 
@@ -1560,7 +1645,8 @@
       id: tid,
       title: 'Bảng ' + (tab.tables.length + 1),
       rows: [createEmptyRow()],
-      columnWidths: {}
+      columnWidths: {},
+      hiddenColumns: {}
     });
     saveState();
     editingTableId = tid;
@@ -1613,7 +1699,8 @@
         id: makeTableId(),
         title: titleVal || ('Bảng ' + (tab.tables.length + 1)),
         rows: mappedRows,
-        columnWidths: {}
+        columnWidths: {},
+        hiddenColumns: {}
       });
     }
 
@@ -1637,6 +1724,15 @@
     } else if (act === 'open-pos') {
       ev.stopPropagation();
       openPosMenu(tid, parseInt(actEl.getAttribute('data-r'), 10), actEl);
+    } else if (act === 'toggle-add-pos') {
+      if (posMenuState) {
+        posMenuState.addMode = true;
+        render();
+        setTimeout(function () {
+          var input = document.getElementById('vocab-pos-add-input');
+          if (input) input.focus();
+        }, 0);
+      }
     } else if (act === 'set-pos') {
       var tabPos = ensureActiveTab();
       var ptIdx = findTableIndex(tabPos, tid);
@@ -1724,6 +1820,17 @@
       var resetIdx = findTableIndex(resetTab, tid);
       if (resetIdx !== -1) {
         resetTab.tables[resetIdx].columnWidths = {};
+        saveState();
+        render();
+      }
+    } else if (act === 'toggle-column-menu') {
+      columnMenuTid = columnMenuTid === tid ? null : tid;
+      render();
+    } else if (act === 'show-all-columns') {
+      var showTab = ensureActiveTab();
+      var showIdx = findTableIndex(showTab, tid);
+      if (showIdx !== -1) {
+        showTab.tables[showIdx].hiddenColumns = {};
         saveState();
         render();
       }
@@ -1911,6 +2018,21 @@
   root.addEventListener('change', function (ev) {
     var t = ev.target;
     if (!t) return;
+    if (t.hasAttribute && t.hasAttribute('data-vb-toggle-column')) {
+      var visibilityTid = t.getAttribute('data-vb-toggle-column');
+      var visibilityCol = t.getAttribute('data-col');
+      var visibilityTab = ensureActiveTab();
+      var visibilityIdx = findTableIndex(visibilityTab, visibilityTid);
+      if (visibilityIdx !== -1 && visibilityCol) {
+        var visibilityTable = visibilityTab.tables[visibilityIdx];
+        visibilityTable.hiddenColumns = visibilityTable.hiddenColumns || {};
+        if (t.checked) delete visibilityTable.hiddenColumns[visibilityCol];
+        else visibilityTable.hiddenColumns[visibilityCol] = true;
+        saveState();
+        render();
+      }
+      return;
+    }
     if (t.id === 'vocab-import-file') {
       var f = t.files && t.files[0];
       t.value = '';
@@ -2077,7 +2199,7 @@
     if (!colResize) return;
     ev.preventDefault();
     var minWidth = colResize.col === 'action' ? 30 : (colResize.col === 'id' ? 38 : 70);
-    var width = Math.round(Math.max(minWidth, Math.min(600, colResize.startWidth + ev.clientX - colResize.startX)));
+    var width = Math.round(Math.max(minWidth, colResize.startWidth + ev.clientX - colResize.startX));
     var cells = colResize.table.querySelectorAll('[data-vb-col="' + colResize.col + '"]');
     for (var i = 0; i < cells.length; i++) {
       cells[i].style.width = width + 'px';
@@ -2121,6 +2243,24 @@
       ev.preventDefault();
       var input = document.getElementById('vocab-add-input');
       if (input && !addTab(input.value, addColor)) input.focus();
+    } else if (ev.target && ev.target.id === 'vocab-pos-add-form') {
+      ev.preventDefault();
+      var posInput = document.getElementById('vocab-pos-add-input');
+      var value = posInput ? posInput.value.trim() : '';
+      if (!value || !posMenuState) return;
+      state.customPosOptions = Array.isArray(state.customPosOptions) ? state.customPosOptions : [];
+      var exists = getPosOptions().some(function (opt) {
+        return opt.value.toLowerCase() === value.toLowerCase();
+      });
+      if (!exists) state.customPosOptions.push(value);
+      var tab = ensureActiveTab();
+      var tableIdx = findTableIndex(tab, posMenuState.tid);
+      if (tableIdx !== -1 && tab.tables[tableIdx].rows[posMenuState.rowIdx]) {
+        tab.tables[tableIdx].rows[posMenuState.rowIdx].pos = value;
+      }
+      posMenuState = null;
+      saveState();
+      render();
     }
   });
 
