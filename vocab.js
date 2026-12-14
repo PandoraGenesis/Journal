@@ -1114,7 +1114,7 @@
             + '<td class="vocab-td-input"><input type="text" class="vocab-cell-input vocab-cell-ipa" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="phonetic" value="' + esc(r.phonetic) + '" placeholder="/ipa/" autocomplete="off" /></td>'
             + '<td class="vocab-td-pos"><button type="button" class="vocab-pos-btn" data-vb="open-pos" data-tid="' + esc(tbl.id) + '" data-r="' + ri + '">' + renderPosCellHtml(r.pos) + '</button></td>'
             + '<td class="vocab-td-input"><input type="text" class="vocab-cell-input" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="meaning" value="' + esc(r.meaning) + '" placeholder="Nghĩa…" autocomplete="off" /></td>'
-            + '<td class="vocab-td-area"><div class="vocab-cell-area" contenteditable="true" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="definition" data-placeholder="English definition…" title="LaTeX: \\( ... \\) hoặc \\[ ... \\]">' + esc(r.definition) + '</div></td>'
+            + '<td class="vocab-td-area"><div class="vocab-cell-area" contenteditable="true" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="definition" data-placeholder="English definition…" title="Dùng \\( ... \\), \\[ ... \\] hoặc nhập trực tiếp \\sqrt{...}">' + esc(r.definition) + '</div></td>'
             + '<td class="vocab-td-area"><div class="vocab-cell-area" contenteditable="true" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="synonym" data-placeholder="Synonyms…">' + esc(r.synonym) + '</div></td>'
             + '<td class="vocab-td-area"><div class="vocab-cell-area" contenteditable="true" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="antonym" data-placeholder="Antonyms…">' + esc(r.antonym) + '</div></td>'
             + '<td class="vocab-td-area"><div class="vocab-cell-area" contenteditable="true" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="example" data-placeholder="Example sentence…">' + esc(r.example) + '</div></td>'
@@ -1207,14 +1207,72 @@
     cell.textContent = row.definition || '';
   }
 
+  function latexGroupEnd(source, start) {
+    var depth = 0;
+    for (var i = start; i < source.length; i++) {
+      if (source.charAt(i) === '\\') {
+        i++;
+      } else if (source.charAt(i) === '{') {
+        depth++;
+      } else if (source.charAt(i) === '}' && --depth === 0) {
+        return i + 1;
+      }
+    }
+    return -1;
+  }
+
+  function formatBareLatex(source) {
+    if (/\\\(|\\\[/.test(source)) return source;
+
+    var argumentCounts = {
+      sqrt: 1, frac: 2, dfrac: 2, tfrac: 2, text: 1, overline: 1,
+      underline: 1, hat: 1, bar: 1, vec: 1, mathrm: 1, mathbf: 1,
+      alpha: 0, beta: 0, gamma: 0, delta: 0, theta: 0, lambda: 0,
+      mu: 0, pi: 0, sigma: 0, omega: 0, infty: 0, cdot: 0, times: 0
+    };
+    var commandPattern = /\\([A-Za-z]+)\*?/g;
+    var output = '';
+    var cursor = 0;
+    var match;
+
+    while ((match = commandPattern.exec(source))) {
+      if (!Object.prototype.hasOwnProperty.call(argumentCounts, match[1])) continue;
+      var end = commandPattern.lastIndex;
+      var argumentCount = argumentCounts[match[1]];
+      var valid = true;
+
+      for (var arg = 0; arg < argumentCount; arg++) {
+        while (/\s/.test(source.charAt(end))) end++;
+        if (source.charAt(end) !== '{') {
+          valid = false;
+          break;
+        }
+        end = latexGroupEnd(source, end);
+        if (end === -1) {
+          valid = false;
+          break;
+        }
+      }
+
+      if (!valid || end <= cursor) continue;
+      output += source.slice(cursor, match.index) + '\\(' + source.slice(match.index, end) + '\\)';
+      cursor = end;
+      commandPattern.lastIndex = end;
+    }
+
+    return cursor ? output + source.slice(cursor) : source;
+  }
+
   function typesetDefinition(cell) {
     var row = getDefinitionRow(cell);
-    if (!row || !/\\\(|\\\[/.test(row.definition || '') || document.activeElement === cell) return;
+    if (!row || document.activeElement === cell) return;
     if (!window.MathJax || !window.MathJax.typesetPromise) return;
+    var source = formatBareLatex(row.definition || '');
+    if (!/\\\(|\\\[/.test(source)) return;
     if (window.MathJax.typesetClear) {
       window.MathJax.typesetClear([cell]);
     }
-    cell.textContent = row.definition || '';
+    cell.textContent = source;
     window.MathJax.typesetPromise([cell]).catch(function (error) {
       console.error('Could not render LaTeX in Definition:', error);
     });
@@ -1900,15 +1958,20 @@
     }
   });
 
+  root.addEventListener('mousedown', function (ev) {
+    var cell = ev.target.closest ? ev.target.closest('[data-vb-field="definition"]') : null;
+    if (cell) restoreDefinitionSource(cell);
+  });
+
   root.addEventListener('focusin', function (ev) {
-    var cell = ev.target;
+    var cell = ev.target.closest ? ev.target.closest('[data-vb-field="definition"]') : null;
     if (cell && cell.getAttribute && cell.getAttribute('data-vb-field') === 'definition') {
       restoreDefinitionSource(cell);
     }
   });
 
   root.addEventListener('focusout', function (ev) {
-    var cell = ev.target;
+    var cell = ev.target.closest ? ev.target.closest('[data-vb-field="definition"]') : null;
     if (cell && cell.getAttribute && cell.getAttribute('data-vb-field') === 'definition') {
       typesetDefinition(cell);
     }
