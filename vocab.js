@@ -1138,7 +1138,7 @@
 
     var headRow = ''
       + columnHeaderHtml(tbl, 'id', 'vocab-th-num vocab-sticky-1', 'ID')
-      + columnHeaderHtml(tbl, 'vocabulary', 'vocab-th-vocab vocab-sticky-2', 'Vocabulary')
+      + columnHeaderHtml(tbl, 'vocabulary', 'vocab-th-vocab', 'Vocabulary')
       + columnHeaderHtml(tbl, 'phonetic', 'vocab-th-ipa', 'Phonetic')
       + columnHeaderHtml(tbl, 'pos', 'vocab-th-pos', 'Part of Speech')
       + columnHeaderHtml(tbl, 'meaning', 'vocab-th-med', 'Meaning')
@@ -1192,7 +1192,7 @@
 
           return '<tr data-tid="' + esc(tbl.id) + '" data-r="' + ri + '">'
             + idCellHtml
-            + '<td class="vocab-td-input vocab-sticky-2"' + columnWidthStyle(tbl, 'vocabulary') + ' data-vb-col="vocabulary"><input type="text" class="vocab-cell-input vocab-cell-vocab" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="vocabulary" value="' + esc(r.vocabulary) + '" placeholder="Nhập từ…" autocomplete="off" /></td>'
+            + '<td class="vocab-td-input"' + columnWidthStyle(tbl, 'vocabulary') + ' data-vb-col="vocabulary"><input type="text" class="vocab-cell-input vocab-cell-vocab" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="vocabulary" value="' + esc(r.vocabulary) + '" placeholder="Nhập từ…" autocomplete="off" /></td>'
             + '<td class="vocab-td-input"' + columnWidthStyle(tbl, 'phonetic') + ' data-vb-col="phonetic"><input type="text" class="vocab-cell-input vocab-cell-ipa" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="phonetic" value="' + esc(r.phonetic) + '" placeholder="/ipa/" autocomplete="off" /></td>'
             + '<td class="vocab-td-pos"' + columnWidthStyle(tbl, 'pos') + ' data-vb-col="pos"><button type="button" class="vocab-pos-btn" data-vb="open-pos" data-tid="' + esc(tbl.id) + '" data-r="' + ri + '">' + renderPosCellHtml(r.pos) + '</button></td>'
             + '<td class="vocab-td-input"' + columnWidthStyle(tbl, 'meaning') + ' data-vb-col="meaning"><input type="text" class="vocab-cell-input" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="meaning" value="' + esc(r.meaning) + '" placeholder="Nghĩa…" autocomplete="off" /></td>'

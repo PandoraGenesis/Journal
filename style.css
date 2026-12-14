@@ -3134,12 +3134,12 @@
   position: sticky;
   top: 0;
   z-index: 2;
-  background: #2563EB;
-  color: #FFFFFF;
+  background: #12FFAB;
+  color: #08372A;
   font-weight: 700;
   text-align: center;
   padding: 9px 12px;
-  border: 1px solid #1D4ED8;
+  border: 1px solid #0DDB95;
   white-space: nowrap;
 }
 
@@ -3161,22 +3161,14 @@
   opacity: .55;
 }
 
-/* Cố định cột ID và Vocabulary khi cuộn ngang */
+/* Chỉ cố định cột ID khi cuộn ngang */
 .vocab-sticky-1 {
   position: sticky;
   left: 0;
   z-index: 1;
 }
 
-.vocab-sticky-2 {
-  position: sticky;
-  left: var(--vocab-id-width, 38px);
-  z-index: 1;
-  box-shadow: 2px 0 4px rgba(22, 35, 61, .06);
-}
-
-.vocab-table thead th.vocab-sticky-1,
-.vocab-table thead th.vocab-sticky-2 {
+.vocab-table thead th.vocab-sticky-1 {
   z-index: 4;
 }
 
@@ -3199,10 +3191,6 @@
 .vocab-sheet-table.is-merge-mode td.vocab-td-num {
   width: 62px;
   min-width: 62px;
-}
-
-.vocab-sheet-table.is-merge-mode .vocab-sticky-2 {
-  left: var(--vocab-id-width, 62px);
 }
 
 .vocab-table thead th {
@@ -3290,7 +3278,7 @@
 }
 
 .vocab-table thead th.vocab-th-num {
-  color: #FFFFFF;
+  color: #08372A;
 }
 
 .vocab-th-vocab { min-width: 150px; }
