@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Journal</title>
+  <title>English Journal</title>
   <link rel="icon" type="image/png" href="logo.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="logo.png">
   <link rel="icon" type="image/png" sizes="192x192" href="logo.png">
@@ -28,7 +28,7 @@
       <button type="button" class="top-btn top-btn-account" id="account-btn" data-action="account-btn-click">☁ Đăng nhập</button>
     </div>
     <div style="text-align:center;">
-      <h1 style="font-size:44px; margin:8px 0 4px;">NHẬT KÝ</h1>
+      <h1 style="font-size:44px; margin:8px 0 4px;">STUDY JOURNAL</h1>
     </div>
 
     <nav class="section-nav" id="section-nav" role="tablist" aria-label="Các mục chính">
@@ -37,7 +37,7 @@
       <button type="button" class="section-tab" role="tab" data-section="movies" aria-selected="false">Movies</button>
     </nav>
 
-    <!-- ===== Mục 1: IELTS (toàn bộ nội dung cũ của trang) ===== -->
+    <!-- ===== Mục 1: IELTS ===== -->
     <div class="app-section" id="section-ielts" role="tabpanel">
 
     <div class="section-label">Tiến độ hiện tại</div>
@@ -163,10 +163,7 @@
 
     <!-- ===== Mục 2: Vocabulary ===== -->
     <div class="app-section" id="section-vocab" role="tabpanel" hidden>
-      <div class="card section-empty">
-        <div class="section-empty-title">Vocabulary</div>
-        <p class="section-empty-text">Mục này đang để trống, sẵn sàng để thêm nội dung.</p>
-      </div>
+      <div id="vocab-root"></div>
     </div>
 
     <!-- ===== Mục 3: Movies ===== -->
@@ -219,6 +216,7 @@
 
   <script src="app.js"></script>
   <script src="sections.js"></script>
+  <script src="vocab.js"></script>
   <script src="movies.js"></script>
   <script>
     if ('serviceWorker' in navigator) {
