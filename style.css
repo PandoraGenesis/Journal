@@ -2988,6 +2988,42 @@
   border-bottom: 1px solid var(--border);
 }
 
+/* Nút thu gọn / mở rộng bảng */
+.vocab-collapse-btn {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--ink-muted);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background .12s ease, color .12s ease, border-color .12s ease;
+}
+
+.vocab-collapse-btn:hover {
+  background: rgba(47, 93, 227, .09);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Bảng đang thu gọn: chỉ còn dòng tựa đề */
+.vocab-table-card.is-collapsed .vocab-table-toolbar,
+.vocab-table-card.is-collapsed .vocab-merge-bar,
+.vocab-table-card.is-collapsed .vocab-table-scroll {
+  display: none;
+}
+
+.vocab-table-card.is-collapsed .vocab-table-card-head {
+  border-bottom: 0;
+}
+
 .vocab-table-title-wrap {
   display: flex;
   align-items: center;

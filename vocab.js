@@ -206,7 +206,8 @@
       title: (tbl && typeof tbl.title === 'string' && tbl.title.trim()) ? tbl.title : ('Bảng ' + (idx + 1)),
       rows: rows,
       columnWidths: columnWidths,
-      hiddenColumns: hiddenColumns
+      hiddenColumns: hiddenColumns,
+      collapsed: !!(tbl && tbl.collapsed)
     };
   }
 
@@ -1245,9 +1246,11 @@
         + '</div>'
       : '';
 
-    return '<div class="card vocab-table-card" data-tid="' + esc(tbl.id) + '">'
+    var isCollapsed = !!tbl.collapsed;
+    return '<div class="card vocab-table-card' + (isCollapsed ? ' is-collapsed' : '') + '" data-tid="' + esc(tbl.id) + '">'
       + '<div class="vocab-table-card-head">'
       + '<div class="vocab-table-title-wrap">'
+      + '<button type="button" class="vocab-collapse-btn" data-vb="toggle-collapse" data-tid="' + esc(tbl.id) + '" aria-expanded="' + (isCollapsed ? 'false' : 'true') + '" title="' + (isCollapsed ? 'Mở rộng bảng' : 'Thu gọn bảng') + '" aria-label="' + (isCollapsed ? 'Mở rộng bảng' : 'Thu gọn bảng') + '">' + (isCollapsed ? '▸' : '▾') + '</button>'
       + titleHtml
       + '<span class="vocab-panel-count">' + tbl.rows.length + ' từ</span>'
       + '</div>'
@@ -1831,6 +1834,15 @@
       var showIdx = findTableIndex(showTab, tid);
       if (showIdx !== -1) {
         showTab.tables[showIdx].hiddenColumns = {};
+        saveState();
+        render();
+      }
+    } else if (act === 'toggle-collapse') {
+      var colTab = ensureActiveTab();
+      var colIdx = findTableIndex(colTab, tid);
+      if (colIdx !== -1) {
+        colTab.tables[colIdx].collapsed = !colTab.tables[colIdx].collapsed;
+        if (columnMenuTid === tid) columnMenuTid = null;
         saveState();
         render();
       }

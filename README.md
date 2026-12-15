@@ -63,6 +63,7 @@ Mỗi mục con (ví dụ SAT, IELTS, Reading, Phrasal verb, Idiom) chứa đư�
 - **Nhập dữ liệu.** Nhập từ file `.csv`, `.tsv`, `.txt`, `.xlsx` hoặc từ link Google Sheet, thêm vào cuối bảng hoặc thay thế dữ liệu hiện có.
 - **Độ rộng cột thủ công.** Kéo mép phải của tiêu đề cột để đổi độ rộng, nhấp đúp vào mép đó để cột tự vừa với nội dung dài nhất, hoặc dùng nút **Reset cột** để đưa tất cả về mặc định. Bảng giữ đúng độ rộng bạn đã đặt, không tự giãn theo nội dung.
 - **Gộp ô ID.** Có chế độ gộp nhiều dòng liền nhau dưới cùng một ID.
+- **Thu gọn bảng.** Nút ▾ cạnh tựa đề thu gọn bảng chỉ còn dòng tựa đề, bấm ▸ để mở lại. Trạng thái được lưu.
 
 #### Movies
 
@@ -158,6 +159,7 @@ Each sub-section (for example SAT, IELTS, Reading, Phrasal verb, Idiom) can hold
 - **Import.** Import from `.csv`, `.tsv`, `.txt`, `.xlsx` files or a Google Sheet link, appending to the table or replacing its data.
 - **Manual column widths.** Drag the right edge of a column header to resize it, double-click the edge to fit the column to its longest content, or use **Reset cột** to reset them all to the defaults. The table keeps exactly the widths you set and does not stretch to fit its content.
 - **ID merging.** Consecutive rows can be merged under a single ID.
+- **Collapse tables.** The ▾ button next to the title folds a table down to its title row, and ▸ opens it again. The state is saved.
 
 #### Movies
 
