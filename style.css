@@ -3134,10 +3134,13 @@
 
 .vocab-table {
   width: max-content;
-  border-collapse: collapse;
+  /* border-collapse: separate để viền của ô sticky đi theo ô khi cuộn
+     (với collapse, trình duyệt làm mất viền trên và viền giữa các cột của hàng tiêu đề) */
+  border-collapse: separate;
+  border-spacing: 0;
   table-layout: fixed;
   font-size: 12px;
-  border: 2px solid #475569;
+  border: 0;
 }
 
 /* Cột có độ rộng cố định, không co giãn theo nội dung */
@@ -3155,7 +3158,10 @@
   font-weight: 700;
   text-align: center;
   padding: 9px 12px;
-  border: 2px solid #0AA877;
+  border: 0;
+  border-top: 2px solid #0AA877;
+  border-right: 2px solid #0AA877;
+  border-bottom: 2px solid #0AA877;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3163,7 +3169,9 @@
 
 .vocab-table tbody td {
   padding: 5px 8px;
-  border: 2px solid #64748B;
+  border: 0;
+  border-right: 2px solid #64748B;
+  border-bottom: 2px solid #64748B;
   color: var(--ink);
   overflow-wrap: anywhere;
   text-align: center;
@@ -3178,6 +3186,15 @@
 .vocab-table tbody tr.is-looking-up .vocab-cell-ipa,
 .vocab-table tbody tr.is-looking-up [data-vb-field="definition"] {
   opacity: .55;
+}
+
+/* Viền trái của bảng nằm trên cột ID (cột này cố định khi cuộn ngang) */
+.vocab-table thead th.vocab-sticky-1 {
+  border-left: 2px solid #0AA877;
+}
+
+.vocab-table tbody td.vocab-sticky-1 {
+  border-left: 2px solid #64748B;
 }
 
 /* Chỉ cố định cột ID khi cuộn ngang */
@@ -3315,7 +3332,6 @@
   width: 40px;
   min-width: 40px;
   padding: 4px;
-  border-right: 0;
   text-align: center;
 }
 
