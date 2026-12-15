@@ -1097,7 +1097,7 @@
   function columnHeaderHtml(tbl, col, cls, label) {
     return '<th class="' + cls + '"' + columnWidthStyle(tbl, col) + ' data-vb-col="' + col + '">'
       + '<span>' + label + '</span>'
-      + '<span class="vocab-col-resizer" data-vb="resize-col" data-tid="' + esc(tbl.id) + '" data-col="' + col + '" title="Kéo để đổi rộng cột"></span>'
+      + '<span class="vocab-col-resizer" data-vb="resize-col" data-tid="' + esc(tbl.id) + '" data-col="' + col + '" title="Kéo để đổi rộng cột, nhấp đúp để vừa nội dung"></span>'
       + '</th>';
   }
 
@@ -2151,19 +2151,61 @@
     }
   });
 
+  /* Nhấp đúp vào mép cột: tự chỉnh độ rộng cột vừa với nội dung dài nhất (như Excel).
+     Trả về 0 với cột không có chữ để đo (Process, Bar) để dùng độ rộng mặc định. */
+  var fitCanvas = null;
+  function measureColumnFit(table, col) {
+    if (col === 'process' || col === 'bar') return 0;
+    var cells = table.querySelectorAll('[data-vb-col="' + col + '"]');
+    if (!cells.length) return 0;
+    if (!fitCanvas) fitCanvas = document.createElement('canvas');
+    var ctx = fitCanvas.getContext('2d');
+    var best = 0;
+    function px(v) { return parseFloat(v) || 0; }
+    for (var i = 0; i < cells.length; i++) {
+      var cell = cells[i];
+      var isHead = cell.tagName === 'TH';
+      var target = cell.querySelector('input.vocab-cell-input, .vocab-cell-area');
+      var el = target || cell;
+      var cs = window.getComputedStyle(el);
+      ctx.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+      var lines;
+      if (target && target.tagName === 'INPUT') lines = [target.value || ''];
+      else if (target) lines = (target.innerText || target.textContent || '').split('\n');
+      else if (isHead) { var lab = cell.querySelector('span'); lines = [lab ? lab.textContent : cell.textContent]; }
+      else lines = [cell.textContent || ''];
+      var textW = 0;
+      for (var j = 0; j < lines.length; j++) {
+        var w = ctx.measureText(lines[j].replace(/\s+$/, '')).width;
+        if (w > textW) textW = w;
+      }
+      var ccs = window.getComputedStyle(cell);
+      var extra = px(ccs.paddingLeft) + px(ccs.paddingRight) + 4;
+      if (target) extra += px(cs.paddingLeft) + px(cs.paddingRight) + px(cs.borderLeftWidth) + px(cs.borderRightWidth);
+      if (isHead) extra += 10;
+      if (col === 'pos') extra += 30;
+      if (textW + extra > best) best = textW + extra;
+    }
+    var minWidth = col === 'action' ? 40 : (col === 'id' ? 56 : 70);
+    return Math.round(Math.min(520, Math.max(minWidth, best + 6)));
+  }
+
   root.addEventListener('dblclick', function (ev) {
     var resizeHandle = ev.target.closest ? ev.target.closest('[data-vb="resize-col"]') : null;
     if (resizeHandle) {
       ev.preventDefault();
       ev.stopPropagation();
-      var resetTid = resizeHandle.getAttribute('data-tid');
-      var resetCol = resizeHandle.getAttribute('data-col');
-      var resetTab = ensureActiveTab();
-      var resetTableIdx = findTableIndex(resetTab, resetTid);
-      if (resetTableIdx !== -1) {
-        var resetTable = resetTab.tables[resetTableIdx];
-        resetTable.columnWidths = resetTable.columnWidths || {};
-        delete resetTable.columnWidths[resetCol];
+      var fitTid = resizeHandle.getAttribute('data-tid');
+      var fitCol = resizeHandle.getAttribute('data-col');
+      var fitTab = ensureActiveTab();
+      var fitTableIdx = findTableIndex(fitTab, fitTid);
+      var fitTableEl = resizeHandle.closest('table');
+      if (fitTableIdx !== -1 && fitTableEl) {
+        var fitTable = fitTab.tables[fitTableIdx];
+        fitTable.columnWidths = fitTable.columnWidths || {};
+        var fitWidth = measureColumnFit(fitTableEl, fitCol);
+        if (fitWidth) fitTable.columnWidths[fitCol] = fitWidth;
+        else delete fitTable.columnWidths[fitCol];
         saveState();
         render();
       }

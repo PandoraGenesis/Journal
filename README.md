@@ -61,7 +61,7 @@ Mỗi mục con (ví dụ SAT, IELTS, Reading, Phrasal verb, Idiom) chứa đư�
 - **Tự động điền.** Phonetic (IPA), Definition, Synonym và Antonym được tra tự động từ [Free Dictionary API](https://dictionaryapi.dev/) và [Datamuse](https://www.datamuse.com/api/). Bạn có thể tra hàng loạt cho nhiều từ cùng lúc.
 - **Theo dõi ôn tập.** Cột Process có 10 ô tick, cột Complete tính phần trăm hoàn thành và cột Bar đổi màu theo mức độ (dưới 40% đỏ, 40 đến 80% vàng, trên 80% xanh lá).
 - **Nhập dữ liệu.** Nhập từ file `.csv`, `.tsv`, `.txt`, `.xlsx` hoặc từ link Google Sheet, thêm vào cuối bảng hoặc thay thế dữ liệu hiện có.
-- **Độ rộng cột thủ công.** Kéo mép phải của tiêu đề cột để đổi độ rộng, nhấp đúp để đưa một cột về mặc định, hoặc dùng nút **Reset cột** để đặt lại tất cả. Bảng giữ đúng độ rộng bạn đã đặt, không tự giãn theo nội dung.
+- **Độ rộng cột thủ công.** Kéo mép phải của tiêu đề cột để đổi độ rộng, nhấp đúp vào mép đó để cột tự vừa với nội dung dài nhất, hoặc dùng nút **Reset cột** để đưa tất cả về mặc định. Bảng giữ đúng độ rộng bạn đã đặt, không tự giãn theo nội dung.
 - **Gộp ô ID.** Có chế độ gộp nhiều dòng liền nhau dưới cùng một ID.
 
 #### Movies
@@ -156,7 +156,7 @@ Each sub-section (for example SAT, IELTS, Reading, Phrasal verb, Idiom) can hold
 - **Auto-fill.** Phonetic (IPA), Definition, Synonym and Antonym are looked up automatically from the [Free Dictionary API](https://dictionaryapi.dev/) and [Datamuse](https://www.datamuse.com/api/). You can look up many words in one batch.
 - **Revision tracking.** The Process column has 10 checkboxes, Complete shows the completion percentage, and Bar changes color by level (red under 40%, yellow from 40 to 80%, green above 80%).
 - **Import.** Import from `.csv`, `.tsv`, `.txt`, `.xlsx` files or a Google Sheet link, appending to the table or replacing its data.
-- **Manual column widths.** Drag the right edge of a column header to resize it, double-click to reset one column, or use **Reset cột** to reset them all. The table keeps exactly the widths you set and does not stretch to fit its content.
+- **Manual column widths.** Drag the right edge of a column header to resize it, double-click the edge to fit the column to its longest content, or use **Reset cột** to reset them all to the defaults. The table keeps exactly the widths you set and does not stretch to fit its content.
 - **ID merging.** Consecutive rows can be merged under a single ID.
 
 #### Movies

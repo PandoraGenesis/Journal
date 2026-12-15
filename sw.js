@@ -1,4 +1,4 @@
-const CACHE_NAME = 'english-journal-cache-v64';
+const CACHE_NAME = 'english-journal-cache-v65';
 const urlsToCache = [
   './',
   './index.html',
