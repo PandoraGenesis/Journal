@@ -2229,12 +2229,79 @@
       if (sum) tables[t].style.width = Math.round(sum) + 'px';
     }
   }
+  /* Thu nhỏ chữ của các tab cho đến khi thấy đủ tên (tối thiểu 8px),
+     chỉ khi vẫn không đủ chỗ mới rút gọn bằng dấu "…". */
+  var TAB_FS_MAX = 12, TAB_FS_MIN = 8;
+  function fitTabLabels() {
+    var scroll = root.querySelector('.vocab-tabs-scroll');
+    if (!scroll || !scroll.clientWidth) return;
+    if (scroll.querySelector('.vocab-tab input')) return; /* đang đổi tên */
+    var labels = scroll.querySelectorAll('.vocab-tab-label');
+    if (!labels.length) return;
+    function truncated() {
+      for (var i = 0; i < labels.length; i++) {
+        if (labels[i].scrollWidth > labels[i].clientWidth + 0.5) return true;
+      }
+      return false;
+    }
+    scroll.classList.remove('is-wrapped');
+    var size = TAB_FS_MAX;
+    scroll.style.setProperty('--vocab-tab-fs', size + 'px');
+    while (size > TAB_FS_MIN && truncated()) {
+      size -= 0.5;
+      scroll.style.setProperty('--vocab-tab-fs', size + 'px');
+    }
+    /* Chừa thêm một chút chỗ trống để không bị cắt lại khi thanh cuộn dọc của trang xuất hiện
+       hoặc trình duyệt làm tròn khác nhau */
+    if (size < TAB_FS_MAX && size > TAB_FS_MIN) {
+      size -= 0.5;
+      scroll.style.setProperty('--vocab-tab-fs', size + 'px');
+    }
+    /* Vẫn không đủ chỗ trên một hàng: cho các tab xuống hàng, giữ chữ đọc được */
+    if (truncated()) {
+      scroll.classList.add('is-wrapped');
+      scroll.style.setProperty('--vocab-tab-fs', '11px');
+    }
+  }
+  var fitQueued = false, fitTimers = [], tabsResizeObs = null, observedScroll = null;
+  function queueFitTabs() {
+    if (fitQueued) return;
+    fitQueued = true;
+    window.requestAnimationFrame(function () {
+      fitQueued = false;
+      try { fitTabLabels(); } catch (e) { /* bỏ qua */ }
+      /* Đo thêm sau khi bố cục ổn định (thanh cuộn trang, bảng lớn, font tải xong) */
+      fitTimers.forEach(clearTimeout);
+      fitTimers = [120, 500].map(function (ms) {
+        return setTimeout(function () { try { fitTabLabels(); } catch (e) { /* bỏ qua */ } }, ms);
+      });
+      var sc = root.querySelector('.vocab-tabs-scroll');
+      if (tabsResizeObs && sc && sc !== observedScroll) {
+        if (observedScroll) tabsResizeObs.unobserve(observedScroll);
+        tabsResizeObs.observe(sc);
+        observedScroll = sc;
+      }
+    });
+  }
+  window.addEventListener('resize', queueFitTabs);
+  if (window.ResizeObserver) {
+    tabsResizeObs = new ResizeObserver(queueFitTabs);
+    tabsResizeObs.observe(root);
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(queueFitTabs);
+  queueFitTabs();
+
   if (window.MutationObserver) {
     var syncQueued = false;
     new MutationObserver(function () {
       if (syncQueued) return;
       syncQueued = true;
-      window.requestAnimationFrame(function () { syncQueued = false; syncTableWidths(); });
+      window.requestAnimationFrame(function () {
+        syncQueued = false;
+        try { fitTabLabels(); } catch (e) { /* bỏ qua */ }
+        syncTableWidths();
+        queueFitTabs();
+      });
     }).observe(root, { childList: true, subtree: true });
   }
 

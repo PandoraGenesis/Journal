@@ -2372,7 +2372,7 @@
   color: var(--ink);
   border-right: 1px solid var(--border);
   border-bottom: 3px solid var(--tab-color, var(--accent));
-  font-size: 12px;
+  font-size: var(--vocab-tab-fs, 12px);
   font-weight: 500;
   line-height: 1.25;
   white-space: nowrap;
@@ -2385,6 +2385,22 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* Không đủ chỗ cho một hàng ngay cả khi chữ nhỏ nhất: các tab xuống hàng, vẫn hiện đủ tên */
+.vocab-tabs-scroll.is-wrapped {
+  flex-wrap: wrap;
+  overflow-x: visible;
+}
+
+.vocab-tabs-scroll.is-wrapped .vocab-tab {
+  min-width: max-content;
+  padding: 7px 6px 6px 8px;
+}
+
+.vocab-tabs-scroll.is-wrapped .vocab-tab-label {
+  overflow: visible;
+  text-overflow: clip;
 }
 
 .vocab-tab:last-child {
