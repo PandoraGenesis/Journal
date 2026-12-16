@@ -4460,6 +4460,7 @@
   text-align-last: center;
 }
 .mv-genre:focus { outline: none; border-color: var(--accent); }
+.mv-genre option { text-align: left; }
 @media (max-width: 640px) {
   .mv-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
