@@ -63,7 +63,6 @@
   function render() {
     var html = '<div class="mv-toolbar">'
       + '<span class="mv-count">' + movies.length + ' phim</span>'
-      + '<button type="button" class="modal-btn modal-btn-primary" data-mv="add">+ Thêm phim</button>'
       + '</div>';
     if (!movies.length) {
       html += '<div class="card section-empty"><div class="section-empty-title">Chưa có phim nào</div>'
@@ -71,6 +70,9 @@
     } else {
       html += '<div class="mv-grid">' + movies.map(cardHtml).join('') + '</div>';
     }
+    html += '<div class="mv-actions">'
+      + '<button type="button" class="week-tab action-add" data-mv="add">+ Thêm phim</button>'
+      + '</div>';
     root.innerHTML = html;
   }
 
