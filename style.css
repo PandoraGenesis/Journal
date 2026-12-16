@@ -2166,6 +2166,41 @@
   justify-content: space-between;
 }
 
+.mv-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.mv-collapse {
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.mv-collapse:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: rgba(47, 93, 227, .09);
+}
+
+.mv-card.is-collapsed .mv-del,
+.mv-card.is-collapsed .mv-img-remove,
+.mv-card.is-collapsed .mv-genre,
+.mv-card.is-collapsed .mv-date,
+.mv-card.is-collapsed .mv-stars {
+  display: none;
+}
+
 .mv-stt {
   min-width: 22px;
   text-align: center;
@@ -2260,6 +2295,7 @@
   font: inherit;
   font-size: 12px;
   font-weight: 600;
+  text-align: center;
 }
 
 .mv-date {
@@ -4378,7 +4414,7 @@
 /* ===== Movies: bảng tổng hợp theo thể loại + ô chọn thể loại ===== */
 .mv-summary {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: 12px;
   margin-bottom: 20px;
 }
@@ -4421,6 +4457,8 @@
   background: var(--surface);
   color: var(--ink);
   font: 600 12px 'Inter', sans-serif;
+  text-align: center;
+  text-align-last: center;
 }
 .mv-genre:focus { outline: none; border-color: var(--accent); }
 @media (max-width: 640px) {

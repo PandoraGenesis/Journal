@@ -8,13 +8,40 @@
   var IMG_W = 320, IMG_H = 180; /* ảnh nhỏ để dữ liệu đồng bộ không vượt giới hạn */
   var movies = [];
   var GENRES = [
-    ['Hành động', '#0F9488'], ['Tình cảm', '#C13F68'], ['Hài', '#C08914'], ['Kinh dị', '#7F1D1D'],
-    ['Hoạt hình', '#6B54CC'], ['Viễn tưởng', '#0891B2'], ['Tâm lý', '#475569'], ['Phiêu lưu', '#16A34A'], ['Khác', '#B4693E']
+    ['Action', '#E11D48'], ['Adventure', '#16A34A'], ['Animation', '#7C3AED'],
+    ['Comedy', '#D97706'], ['Crime', '#1D4ED8'], ['Drama', '#475569'],
+    ['Fantasy', '#9333EA'], ['Historical / Period', '#A16207'], ['Horror', '#7F1D1D'],
+    ['Musical', '#DB2777'], ['Mystery', '#0891B2'], ['Romance', '#C13F68'],
+    ['Science Fiction (Sci-Fi)', '#2563EB'], ['Thriller', '#0F766E'],
+    ['War', '#57534E'], ['Western', '#B45309']
   ];
 
   try {
     var parsed = JSON.parse(localStorage.getItem(KEY) || '[]');
-    if (Array.isArray(parsed)) movies = parsed;
+    if (Array.isArray(parsed)) {
+      var legacyGenres = {
+        'Hành động': 'Action',
+        'Tình cảm': 'Romance',
+        'Hài': 'Comedy',
+        'Kinh dị': 'Horror',
+        'Hoạt hình': 'Animation',
+        'Viễn tưởng': 'Science Fiction (Sci-Fi)',
+        'Tâm lý': 'Drama',
+        'Phiêu lưu': 'Adventure',
+        'Khác': ''
+      };
+      var changed = false;
+      movies = parsed.map(function (m) {
+        if (m && legacyGenres.hasOwnProperty(m.genre)) {
+          m.genre = legacyGenres[m.genre];
+          changed = true;
+        }
+        return m;
+      });
+      if (changed) {
+        try { localStorage.setItem(KEY, JSON.stringify(movies)); } catch (e) { /* bỏ qua */ }
+      }
+    }
   } catch (e) { movies = []; }
 
   function save() {
@@ -46,7 +73,7 @@
   }
 
   function summaryHtml() {
-    return summaryCardHtml('Tổng', '#2F5DE3', movies.length) + GENRES.map(function (g) {
+    return GENRES.map(function (g) {
       return summaryCardHtml(g[0], g[1], movies.filter(function (m) { return m.genre === g[0]; }).length);
     }).join('');
   }
@@ -64,10 +91,13 @@
     var img = m.img
       ? '<img src="' + esc(m.img) + '" alt="" />'
       : '<div class="mv-img-empty"><span class="mv-img-plus">+</span><span>Tải ảnh lên</span></div>';
-    return '<div class="card mv-card" data-i="' + i + '">'
+    return '<div class="card mv-card' + (m.collapsed ? ' is-collapsed' : '') + '" data-i="' + i + '">'
       + '<div class="mv-head">'
       + '<span class="mv-stt">' + (i + 1) + '</span>'
-      + '<button type="button" class="mv-del" data-mv="delete" data-i="' + i + '" title="Xóa phim này" aria-label="Xóa phim">✕</button>'
+      + '<div class="mv-head-actions">'
+      + '<button type="button" class="mv-collapse" data-mv="collapse" data-i="' + i + '" title="' + (m.collapsed ? 'Mở rộng phim' : 'Thu gọn phim') + '" aria-label="' + (m.collapsed ? 'Mở rộng phim' : 'Thu gọn phim') + '">' + (m.collapsed ? '▸' : '▾') + '</button>'
+      + (m.collapsed ? '' : '<button type="button" class="mv-del" data-mv="delete" data-i="' + i + '" title="Xóa phim này" aria-label="Xóa phim">✕</button>')
+      + '</div>'
       + '</div>'
       + '<div class="mv-img" data-mv="pick-img" data-i="' + i + '" role="button" tabindex="0" title="Bấm để chọn ảnh">' + img
       + (m.img ? '<button type="button" class="mv-img-remove" data-mv="remove-img" data-i="' + i + '" title="Gỡ ảnh" aria-label="Gỡ ảnh">✕</button>' : '')
@@ -151,11 +181,15 @@
     var act = t.getAttribute('data-mv');
     var i = parseInt(t.getAttribute('data-i'), 10);
     if (act === 'add') {
-      movies.push({ img: '', title: '', d: '', m: '', y: '', rating: 0, genre: '' });
+      movies.push({ img: '', title: '', d: '', m: '', y: '', rating: 0, genre: '', collapsed: false });
       save(); render();
       var cards = root.querySelectorAll('.mv-card');
       var last = cards[cards.length - 1];
       if (last) { last.scrollIntoView({ behavior: 'smooth', block: 'center' }); var ti = last.querySelector('.mv-title'); if (ti) ti.focus({ preventScroll: true }); }
+    } else if (act === 'collapse') {
+      if (!movies[i]) return;
+      movies[i].collapsed = !movies[i].collapsed;
+      save(); render();
     } else if (act === 'delete') {
       var name = movies[i] && movies[i].title ? '“' + movies[i].title + '”' : 'phim số ' + (i + 1);
       if (confirm('Xóa ' + name + '?')) { movies.splice(i, 1); save(); render(); }
