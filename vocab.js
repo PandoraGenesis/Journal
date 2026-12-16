@@ -194,6 +194,38 @@
   ];
 
   var state = loadState();
+  var undoStack = [];
+  var MAX_UNDO = 60;
+  var lastSavedJson = JSON.stringify(state);
+
+  function pushUndoSnapshot() {
+    if (!lastSavedJson) return;
+    if (undoStack.length && undoStack[undoStack.length - 1] === lastSavedJson) return;
+    undoStack.push(lastSavedJson);
+    if (undoStack.length > MAX_UNDO) undoStack.shift();
+  }
+
+  function undoLastAction() {
+    if (!undoStack.length) return false;
+    var prevJson = undoStack.pop();
+    try {
+      var parsed = JSON.parse(prevJson);
+      if (parsed && Array.isArray(parsed.tabs)) {
+        state = parsed;
+        lastSavedJson = prevJson;
+        localStorage.setItem(KEY, prevJson);
+        menuState = null;
+        posMenuState = null;
+        editingId = null;
+        editingTableId = null;
+        mergeModeTid = null;
+        mergeSelected = {};
+        render();
+        return true;
+      }
+    } catch (e) { /* ignore */ }
+    return false;
+  }
   var activeId = loadActiveId();
   var activeIeltsCategory = loadActiveIeltsCategory();
   var menuState = null;       /* { id, left, top } */
@@ -416,9 +448,14 @@
     return { tabs: cloneDefaults(), customPosOptions: [], ieltsDone: {} };
   }
 
-  function saveState() {
+  function saveState(skipUndo) {
     try {
-      localStorage.setItem(KEY, JSON.stringify(state));
+      var json = JSON.stringify(state);
+      if (json !== lastSavedJson) {
+        if (!skipUndo) pushUndoSnapshot();
+        lastSavedJson = json;
+      }
+      localStorage.setItem(KEY, json);
       return true;
     } catch (e) {
       console.error(e);
@@ -3611,6 +3648,23 @@
   });
 
   document.addEventListener('keydown', function (ev) {
+    if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && !ev.altKey && String(ev.key || '').toLowerCase() === 'z') {
+      var vocabSection = document.getElementById('section-vocab');
+      if (vocabSection && vocabSection.hidden) return;
+      var activeEl = document.activeElement;
+      if (activeEl && root.contains(activeEl) && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.isContentEditable)) {
+        // Nếu đang gõ trực tiếp trong ô thì vẫn cho phép undo thao tác bảng nếu người dùng nhấn Ctrl+Z khi ô chưa đổi hoặc để trình duyệt undo text trước, sau đó undo bảng
+        var curVal = (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA') ? activeEl.value : activeEl.textContent;
+        if (activeEl.dataset && activeEl.dataset.vbInitialVal !== undefined && activeEl.dataset.vbInitialVal !== curVal) {
+          return;
+        }
+      }
+      if (undoStack.length) {
+        ev.preventDefault();
+        undoLastAction();
+        return;
+      }
+    }
     if (ev.key === 'Escape' && (menuState || posMenuState || listOpen || addOpen || importModal)) {
       menuState = null;
       posMenuState = null;
@@ -3618,6 +3672,13 @@
       addOpen = false;
       importModal = null;
       render();
+    }
+  });
+
+  root.addEventListener('focusin', function (ev) {
+    var el = ev.target;
+    if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) {
+      el.dataset.vbInitialVal = (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') ? el.value : el.textContent;
     }
   });
 
