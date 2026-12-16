@@ -190,7 +190,7 @@
     { value: 'Adverb',       bg: '#ECFCCB', fg: '#3F6212' },
     { value: 'Idiom',        bg: '#FEF3C7', fg: '#92400E' },
     { value: 'Phrasal verb', bg: '#E5E7EB', fg: '#374151' },
-    { value: 'Phrasal',      bg: '#F87171', fg: '#111827' }
+    { value: 'Phrase',       bg: '#F87171', fg: '#111827' }
   ];
 
   var state = loadState();
@@ -279,6 +279,7 @@
     if (low === 'v' || low === 'v.') return 'Verb';
     if (low === 'adj' || low === 'adj.') return 'Adjective';
     if (low === 'adv' || low === 'adv.') return 'Adverb';
+    if (low === 'phrasal' || low === 'phrase') return 'Phrase';
     return s;
   }
 
@@ -400,7 +401,10 @@
             .filter(function (t) { return t && typeof t.id === 'string' && typeof t.name === 'string'; })
             .map(sanitizeTab);
           var customPosOptions = Array.isArray(parsed.customPosOptions)
-            ? parsed.customPosOptions.map(function (value) { return String(value || '').trim(); })
+            ? parsed.customPosOptions.map(function (value) {
+                var v = String(value || '').trim();
+                return v.toLowerCase() === 'phrasal' ? 'Phrase' : v;
+              })
               .filter(function (value, index, arr) {
                 return value && arr.indexOf(value) === index;
               })
