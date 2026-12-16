@@ -31,7 +31,8 @@
   var COLOR_PALETTE = [
     '#7F1D1D', '#EF4444', '#F97316', '#B4693E',
     '#FACC15', '#16A34A', '#06B6D4', '#2563EB',
-    '#4F46E5', '#D946EF', '#111827', '#6B7690'
+    '#4F46E5', '#D946EF', '#111827', '#6B7690',
+    '#46e0e5ff', '#46e55bff', '#ff72d0ff', '#e5ff00ff'
   ];
 
   var POS_OPTIONS = [
@@ -145,7 +146,7 @@
 
   function sanitizeRow(r) {
     if (!r || typeof r !== 'object' || Array.isArray(r)) return createEmptyRow();
-    return {
+    var cleanRow = {
       vocabulary: String(r.vocabulary == null ? '' : r.vocabulary),
       phonetic:   String(r.phonetic == null ? '' : r.phonetic),
       pos:        normalizePos(r.pos),
@@ -158,6 +159,9 @@
       process:    sanitizeProcess(r.process),
       mergeWithPrev: !!r.mergeWithPrev
     };
+    var cleanSrs = sanitizeSrs(r.srs);
+    if (cleanSrs) cleanRow.srs = cleanSrs;
+    return cleanRow;
   }
 
   function cloneDefaults() {
@@ -1247,6 +1251,7 @@
       : '';
 
     var isCollapsed = !!tbl.collapsed;
+    var dueInTbl = countDueInTable(tbl);
     return '<div class="card vocab-table-card' + (isCollapsed ? ' is-collapsed' : '') + '" data-tid="' + esc(tbl.id) + '">'
       + '<div class="vocab-table-card-head">'
       + '<div class="vocab-table-title-wrap">'
@@ -1255,6 +1260,7 @@
       + '<span class="vocab-panel-count">' + tbl.rows.length + ' từ</span>'
       + '</div>'
       + '<div class="vocab-table-tools-right">'
+      + '<button type="button" class="vocab-action-btn is-accent" data-vb="open-review" data-tid="' + esc(tbl.id) + '"' + (tbl.rows.length ? '' : ' disabled') + ' title="Flashcard và quiz cho bảng này">Ôn tập' + (dueInTbl ? ' (' + dueInTbl + ')' : '') + '</button>'
       + '<button type="button" class="vocab-action-btn" data-vb="rename-table" data-tid="' + esc(tbl.id) + '">Đổi tựa đề</button>'
       + '<button type="button" class="vocab-action-btn" data-vb="open-import" data-id="' + esc(tab.id) + '" data-tid="' + esc(tbl.id) + '">Nhập dữ liệu</button>'
       + '<button type="button" class="vocab-action-btn is-danger" data-vb="delete-table" data-tid="' + esc(tbl.id) + '">Xóa bảng</button>'
@@ -1396,10 +1402,550 @@
     root.querySelectorAll('[data-vb-field="definition"]').forEach(typesetDefinition);
   }
 
+  /* ===== Ôn tập: flashcard, quiz và lịch ôn (lặp lại ngắt quãng) ===== */
+  var review = null;
+  var reviewRootEl = null;
+  var lastReviewOpts = { mode: 'flash', filter: '', dir: 'wm', qtype: 'mixed', limit: 20, shuffle: true };
+
+  function pad2(n) { return n < 10 ? '0' + n : String(n); }
+  function dateStr(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function todayStr() { return dateStr(new Date()); }
+  function addDaysStr(base, n) {
+    var p = base.split('-');
+    return dateStr(new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10) + n));
+  }
+  function rowHasWord(row) { return String(row.vocabulary || '').trim() !== ''; }
+  function rowIsDue(row, today) { return !row.srs || !row.srs.due || row.srs.due <= today; }
+  function rowProcessCount(row) {
+    var c = 0;
+    (row.process || []).forEach(function (v) { if (v) c++; });
+    return c;
+  }
+  function countDueInTable(tbl) {
+    var today = todayStr(), n = 0;
+    tbl.rows.forEach(function (row) { if (rowHasWord(row) && rowIsDue(row, today)) n++; });
+    return n;
+  }
+  function countDueAll() {
+    var n = 0;
+    state.tabs.forEach(function (tab) { tab.tables.forEach(function (tbl) { n += countDueInTable(tbl); }); });
+    return n;
+  }
+  function shuffleArr(arr) {
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    return arr;
+  }
+  function escapeRegExp(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  function fmt(s) { return esc(formatBareLatex(String(s == null ? '' : s))); }
+
+  function sanitizeSrs(s) {
+    if (!s || typeof s !== 'object') return null;
+    var re = /^\d{4}-\d{2}-\d{2}$/;
+    var due = String(s.due || '');
+    if (!re.test(due)) return null;
+    return {
+      due: due,
+      interval: Math.max(0, parseInt(s.interval, 10) || 0),
+      ease: Math.min(3.5, Math.max(1.3, parseFloat(s.ease) || 2.5)),
+      reps: Math.max(0, parseInt(s.reps, 10) || 0),
+      last: re.test(String(s.last || '')) ? String(s.last) : ''
+    };
+  }
+
+  /* rating: 1 = Quên, 2 = Nhớ, 3 = Dễ */
+  function nextSrs(prev, rating) {
+    var s = prev
+      ? { interval: prev.interval || 0, ease: prev.ease || 2.5, reps: prev.reps || 0 }
+      : { interval: 0, ease: 2.5, reps: 0 };
+    if (rating === 1) {
+      s.reps = 0;
+      s.interval = 0;
+      s.ease = Math.max(1.3, s.ease - 0.2);
+    } else {
+      s.reps += 1;
+      if (s.reps === 1) s.interval = rating === 3 ? 3 : 1;
+      else if (s.reps === 2) s.interval = rating === 3 ? 6 : 3;
+      else s.interval = Math.max(s.interval + 1, Math.round(s.interval * s.ease * (rating === 3 ? 1.3 : 1)));
+      if (rating === 3) s.ease = Math.min(3.5, s.ease + 0.1);
+    }
+    var today = todayStr();
+    s.due = addDaysStr(today, s.interval);
+    s.last = today;
+    return s;
+  }
+
+  function addProcessTicks(row, n) {
+    if (!Array.isArray(row.process) || row.process.length !== 10) row.process = sanitizeProcess(row.process);
+    var added = 0;
+    for (var i = 0; i < 10 && n > 0; i++) {
+      if (!row.process[i]) { row.process[i] = true; n--; added++; }
+    }
+    return added;
+  }
+
+  function findTableById(tid) {
+    for (var a = 0; a < state.tabs.length; a++) {
+      for (var b = 0; b < state.tabs[a].tables.length; b++) {
+        if (state.tabs[a].tables[b].id === tid) return { tab: state.tabs[a], tbl: state.tabs[a].tables[b] };
+      }
+    }
+    return null;
+  }
+
+  function collectReviewItems(scope) {
+    var items = [];
+    state.tabs.forEach(function (tab) {
+      tab.tables.forEach(function (tbl) {
+        if (scope.type === 'table' && tbl.id !== scope.tid) return;
+        tbl.rows.forEach(function (row) {
+          if (rowHasWord(row)) items.push({ row: row, tbl: tbl, tab: tab });
+        });
+      });
+    });
+    return items;
+  }
+
+  function reviewFilterItems(items, filter) {
+    var today = todayStr();
+    return items.filter(function (it) {
+      if (filter === 'due') return rowIsDue(it.row, today);
+      if (filter === 'incomplete') return rowProcessCount(it.row) < 10;
+      return true;
+    });
+  }
+
+  function reviewStats(items) {
+    var today = todayStr();
+    var st = { total: items.length, due: 0, fresh: 0, incomplete: 0 };
+    items.forEach(function (it) {
+      if (rowIsDue(it.row, today)) st.due++;
+      if (!it.row.srs) st.fresh++;
+      if (rowProcessCount(it.row) < 10) st.incomplete++;
+    });
+    return st;
+  }
+
+  function reviewPlannedCount() {
+    var list = reviewFilterItems(collectReviewItems(review.scope), review.opts.filter);
+    return review.opts.limit > 0 ? Math.min(list.length, review.opts.limit) : list.length;
+  }
+
+  function openReview(scope) {
+    var opts = {};
+    Object.keys(lastReviewOpts).forEach(function (k) { opts[k] = lastReviewOpts[k]; });
+    var items = collectReviewItems(scope);
+    var st = reviewStats(items);
+    if (scope.type === 'today') opts.filter = 'due';
+    else if (!opts.filter || (opts.filter === 'due' && !st.due) || (opts.filter === 'incomplete' && !st.incomplete)) {
+      opts.filter = st.due ? 'due' : (st.incomplete ? 'incomplete' : 'all');
+    }
+    if (scope.type === 'table') {
+      var found = findTableById(scope.tid);
+      scope.title = found ? found.tbl.title : '';
+    }
+    review = { phase: 'setup', scope: scope, opts: opts, queue: [], index: 0 };
+    if (reviewRootEl && reviewRootEl.parentNode) reviewRootEl.parentNode.removeChild(reviewRootEl);
+    reviewRootEl = document.createElement('div');
+    reviewRootEl.id = 'vocab-review-root';
+    document.body.appendChild(reviewRootEl);
+    reviewRootEl.addEventListener('click', onReviewClick);
+    document.addEventListener('keydown', reviewKeydown, true);
+    renderReview();
+  }
+
+  function closeReview() {
+    document.removeEventListener('keydown', reviewKeydown, true);
+    if (reviewRootEl && reviewRootEl.parentNode) reviewRootEl.parentNode.removeChild(reviewRootEl);
+    reviewRootEl = null;
+    review = null;
+    render();
+  }
+
+  function currentCard() { return review && review.queue[review.index]; }
+
+  function startSession(rowsOverride) {
+    var list;
+    if (rowsOverride) {
+      list = rowsOverride;
+    } else {
+      list = reviewFilterItems(collectReviewItems(review.scope), review.opts.filter);
+      if (review.opts.shuffle) shuffleArr(list);
+      if (review.opts.limit > 0) list = list.slice(0, review.opts.limit);
+    }
+    if (!list.length) return;
+    Object.keys(review.opts).forEach(function (k) { lastReviewOpts[k] = review.opts[k]; });
+    review.queue = list.map(function (it) {
+      return { row: it.row, tbl: it.tbl, tab: it.tab, practice: false };
+    });
+    review.index = 0;
+    review.results = { good: 0, easy: 0, again: 0, ticks: 0 };
+    review.missed = [];
+    review.phase = 'card';
+    prepareCard();
+    renderReview();
+  }
+
+  function prepareCard() {
+    review.flipped = false;
+    review.answered = null;
+    review.q = null;
+    var card = currentCard();
+    if (card && review.opts.mode === 'quiz') review.q = buildQuestion(card);
+  }
+
+  function advance() {
+    review.index++;
+    if (review.index >= review.queue.length) review.phase = 'summary';
+    else prepareCard();
+    renderReview();
+  }
+
+  function rateCard(card, rating) {
+    var inc = 0;
+    if (!card.practice) {
+      card.row.srs = nextSrs(card.row.srs, rating);
+      if (rating > 1) inc = addProcessTicks(card.row, rating === 3 ? 2 : 1);
+      var key = rating === 1 ? 'again' : (rating === 2 ? 'good' : 'easy');
+      review.results[key]++;
+      review.results.ticks += inc;
+      if (rating === 1) review.missed.push(card);
+      saveState();
+    }
+    if (rating === 1) review.queue.push({ row: card.row, tbl: card.tbl, tab: card.tab, practice: true });
+  }
+
+  /* ----- Quiz ----- */
+  function exampleBlank(row) {
+    var word = String(row.vocabulary || '').trim();
+    var ex = String(row.example || '');
+    if (!word || !ex) return '';
+    var re = new RegExp(escapeRegExp(word), 'gi');
+    return re.test(ex) ? ex.replace(re, '_____') : '';
+  }
+
+  function availableQTypes(card) {
+    var row = card.row, out = [];
+    if (String(row.meaning || '').trim()) out.push('meaning');
+    if (String(row.definition || row.meaning || '').trim()) out.push('def');
+    if (exampleBlank(row)) out.push('cloze');
+    return out;
+  }
+
+  function pickDistractors(card, field, correct, want) {
+    var seen = {};
+    seen[correct.toLowerCase()] = true;
+    var out = [];
+    function take(items) {
+      shuffleArr(items.slice()).forEach(function (it) {
+        if (out.length >= want || it.row === card.row) return;
+        var text = String(it.row[field] || '').trim();
+        if (!text || seen[text.toLowerCase()]) return;
+        seen[text.toLowerCase()] = true;
+        out.push(text);
+      });
+    }
+    var all = collectReviewItems({ type: 'all' });
+    take(all.filter(function (it) { return it.tbl === card.tbl; }));
+    if (out.length < want) take(all.filter(function (it) { return it.tab === card.tab && it.tbl !== card.tbl; }));
+    if (out.length < want) take(all.filter(function (it) { return it.tab !== card.tab; }));
+    return out;
+  }
+
+  function buildQuestion(card) {
+    var avail = availableQTypes(card);
+    var type = null;
+    if (review.opts.qtype === 'mixed') type = avail.length ? avail[Math.floor(Math.random() * avail.length)] : null;
+    else if (avail.indexOf(review.opts.qtype) !== -1) type = review.opts.qtype;
+    if (!type) return null;
+    var row = card.row;
+    var field = type === 'meaning' ? 'meaning' : 'vocabulary';
+    var correct = String(row[field] || '').trim();
+    var distract = pickDistractors(card, field, correct, 3);
+    if (!distract.length) return null;
+    var options = shuffleArr([correct].concat(distract));
+    var label, prompt;
+    if (type === 'meaning') {
+      label = 'Nghĩa của từ này là gì?';
+      prompt = rvWordHtml(row);
+    } else if (type === 'def') {
+      label = 'Từ nào có nghĩa này?';
+      prompt = '<div class="vocab-rv-prompt-text">' + fmt(row.definition || row.meaning) + '</div>';
+    } else {
+      label = 'Điền từ còn thiếu vào câu';
+      prompt = '<div class="vocab-rv-prompt-text">' + fmt(exampleBlank(row)) + '</div>';
+    }
+    return { type: type, label: label, promptHtml: prompt, options: options, correctIndex: options.indexOf(correct) };
+  }
+
+  function answerQuiz(i) {
+    if (review.answered != null || !review.q) return;
+    var card = currentCard();
+    review.answered = i;
+    rateCard(card, i === review.q.correctIndex ? 2 : 1);
+    renderReview();
+  }
+
+  /* ----- Giao diện ----- */
+  function rvWordHtml(row) {
+    var meta = [];
+    if (row.phonetic) meta.push(esc(row.phonetic));
+    if (row.pos) meta.push(esc(row.pos));
+    return '<div class="vocab-rv-word">' + fmt(row.vocabulary) + '</div>'
+      + (meta.length ? '<div class="vocab-rv-meta">' + meta.join(' · ') + '</div>' : '');
+  }
+
+  function rvDetailsHtml(row) {
+    var lines = [
+      ['Nghĩa', row.meaning], ['Định nghĩa', row.definition],
+      ['Đồng nghĩa', row.synonym], ['Trái nghĩa', row.antonym], ['Ví dụ', row.example]
+    ];
+    var parts = lines.filter(function (l) { return String(l[1] || '').trim(); }).map(function (l) {
+      return '<div class="vocab-rv-line' + (l[0] === 'Ví dụ' ? ' is-example' : '') + '"><span>' + l[0] + '</span><div>' + fmt(l[1]) + '</div></div>';
+    });
+    return '<div class="vocab-rv-details">'
+      + (parts.length ? parts.join('') : '<div class="vocab-rv-line"><div>Từ này chưa có nghĩa hay ví dụ trong bảng.</div></div>')
+      + '</div>';
+  }
+
+  function rvSeg(key, items, cur) {
+    return '<div class="vocab-rv-seg" role="group">' + items.map(function (it) {
+      return '<button type="button" class="vocab-rv-seg-btn' + (String(it.v) === String(cur) ? ' active' : '') + '" data-rv="opt" data-k="' + key + '" data-v="' + it.v + '">' + esc(it.t) + '</button>';
+    }).join('') + '</div>';
+  }
+
+  function rvShell(title, body) {
+    return '<div class="modal-overlay vocab-review-overlay" style="display:flex;" data-rv="backdrop">'
+      + '<div class="modal-panel vocab-review-panel" data-rv="noop">'
+      + '<div class="modal-head"><span class="modal-title">' + esc(title) + '</span>'
+      + '<button type="button" class="modal-close-btn" data-rv="close" aria-label="Đóng">✕</button></div>'
+      + body + '</div></div>';
+  }
+
+  function rvIntervalLabel(card, rating) {
+    if (card.practice) return 'ôn luyện';
+    var d = nextSrs(card.row.srs, rating).interval;
+    return d === 0 ? 'ôn lại ngay' : d + ' ngày';
+  }
+
+  function renderSetupHtml() {
+    var o = review.opts;
+    var isToday = review.scope.type === 'today';
+    var items = collectReviewItems(review.scope);
+    var st = reviewStats(items);
+    var planned = reviewPlannedCount();
+    var title = isToday ? 'Ôn hôm nay' : 'Ôn tập · ' + (review.scope.title || '');
+    var h = '';
+    h += '<div class="vocab-rv-sub">' + (isToday ? 'Các từ đến hạn trong tất cả mục' : 'Chọn cách ôn cho bảng này') + '</div>';
+    h += '<div class="vocab-rv-stats">'
+      + '<span class="vocab-rv-chip">Tổng <b>' + st.total + '</b></span>'
+      + '<span class="vocab-rv-chip">Đến hạn <b>' + st.due + '</b></span>'
+      + '<span class="vocab-rv-chip">Mới <b>' + st.fresh + '</b></span>'
+      + '<span class="vocab-rv-chip">Chưa hoàn thành <b>' + st.incomplete + '</b></span>'
+      + '</div>';
+    h += '<div class="vocab-rv-group"><div class="vocab-rv-label">Chế độ</div>'
+      + rvSeg('mode', [{ v: 'flash', t: 'Flashcard' }, { v: 'quiz', t: 'Quiz trắc nghiệm' }], o.mode) + '</div>';
+    if (!isToday) {
+      h += '<div class="vocab-rv-group"><div class="vocab-rv-label">Phạm vi</div>'
+        + rvSeg('filter', [
+          { v: 'due', t: 'Đến hạn (' + st.due + ')' },
+          { v: 'incomplete', t: 'Chưa hoàn thành (' + st.incomplete + ')' },
+          { v: 'all', t: 'Tất cả (' + st.total + ')' }
+        ], o.filter) + '</div>';
+    }
+    if (o.mode === 'flash') {
+      h += '<div class="vocab-rv-group"><div class="vocab-rv-label">Mặt trước của thẻ</div>'
+        + rvSeg('dir', [{ v: 'wm', t: 'Từ → Nghĩa' }, { v: 'mw', t: 'Nghĩa → Từ' }], o.dir) + '</div>';
+    } else {
+      h += '<div class="vocab-rv-group"><div class="vocab-rv-label">Kiểu câu hỏi</div>'
+        + rvSeg('qtype', [
+          { v: 'mixed', t: 'Hỗn hợp' }, { v: 'meaning', t: 'Đoán nghĩa' },
+          { v: 'def', t: 'Đoán từ' }, { v: 'cloze', t: 'Điền từ' }
+        ], o.qtype) + '</div>';
+    }
+    h += '<div class="vocab-rv-group"><div class="vocab-rv-label">Số thẻ mỗi lượt</div>'
+      + rvSeg('limit', [{ v: 10, t: '10' }, { v: 20, t: '20' }, { v: 50, t: '50' }, { v: 0, t: 'Tất cả' }], o.limit) + '</div>';
+    h += '<label class="vocab-rv-check"><input type="checkbox" data-rv="shuffle"' + (o.shuffle ? ' checked' : '') + ' /> Xáo trộn thứ tự</label>';
+    h += '<p class="vocab-rv-hint">Nhớ: +1 ô Process, ôn lại sau vài ngày. Dễ: +2 ô, khoảng cách ôn dài hơn. Quên: ôn lại ngay trong lượt này. Quiz đúng tính là Nhớ, sai tính là Quên.</p>';
+    h += '<div class="vocab-rv-foot"><span class="vocab-rv-count">' + planned + ' thẻ</span>'
+      + '<button type="button" class="vocab-rv-primary" data-rv="start"' + (planned ? '' : ' disabled') + '>Bắt đầu</button></div>';
+    return rvShell(title, h);
+  }
+
+  function rvProgressHtml() {
+    var total = review.queue.length;
+    var pct = Math.round(review.index / total * 100);
+    var r = review.results;
+    return '<div class="vocab-rv-progress"><div class="vocab-rv-progress-bar" style="width:' + pct + '%"></div></div>'
+      + '<div class="vocab-rv-topline"><span>' + (review.index + 1) + ' / ' + total + '</span>'
+      + '<span><b class="is-ok">✓ ' + (r.good + r.easy) + '</b> &nbsp; <b class="is-bad">✗ ' + r.again + '</b></span></div>';
+  }
+
+  function renderCardHtml() {
+    var card = currentCard();
+    var row = card.row;
+    var quiz = review.opts.mode === 'quiz' && review.q;
+    var h = rvProgressHtml();
+    if (card.practice) h += '<div class="vocab-rv-badge">Ôn luyện lại (không tính lịch)</div>';
+    if (quiz) {
+      var q = review.q;
+      h += '<div class="vocab-rv-qlabel">' + esc(q.label) + '</div>';
+      h += '<div class="vocab-rv-card is-static">' + q.promptHtml + '</div>';
+      h += '<div class="vocab-rv-options">' + q.options.map(function (opt, i) {
+        var cls = 'vocab-rv-option';
+        if (review.answered != null) {
+          if (i === q.correctIndex) cls += ' is-correct';
+          else if (i === review.answered) cls += ' is-wrong';
+          cls += ' is-locked';
+        }
+        return '<button type="button" class="' + cls + '" data-rv="answer" data-i="' + i + '"><span class="k">' + (i + 1) + '</span><span class="t">' + fmt(opt) + '</span></button>';
+      }).join('') + '</div>';
+      if (review.answered != null) {
+        var ok = review.answered === q.correctIndex;
+        h += '<div class="vocab-rv-feedback ' + (ok ? 'is-ok' : 'is-bad') + '">' + (ok ? 'Chính xác!' : 'Chưa đúng') + '</div>';
+        h += '<div class="vocab-rv-card is-static is-answer">' + (q.type === 'meaning' ? '' : rvWordHtml(row)) + rvDetailsHtml(row) + '</div>';
+        h += '<div class="vocab-rv-foot"><button type="button" class="vocab-rv-primary" data-rv="next">'
+          + (review.index + 1 >= review.queue.length ? 'Xem kết quả' : 'Tiếp tục') + '</button></div>';
+      }
+      return h;
+    }
+    var front = review.opts.dir === 'mw'
+      ? '<div class="vocab-rv-prompt-text">' + fmt(row.meaning || row.definition || '(chưa có nghĩa)') + '</div>'
+      : rvWordHtml(row);
+    h += '<div class="vocab-rv-card' + (review.flipped ? ' is-flipped' : '') + '" data-rv="flip">' + front;
+    if (review.flipped) {
+      h += '<hr class="vocab-rv-sep">' + (review.opts.dir === 'mw' ? rvWordHtml(row) : '') + rvDetailsHtml(row);
+    } else {
+      h += '<div class="vocab-rv-tap">Chạm để xem đáp án</div>';
+    }
+    h += '</div>';
+    if (!review.flipped) {
+      h += '<div class="vocab-rv-foot"><button type="button" class="vocab-rv-primary" data-rv="flip">Hiện đáp án</button></div>';
+    } else {
+      h += '<div class="vocab-rv-rates">'
+        + '<button type="button" class="vocab-rv-rate is-again" data-rv="rate" data-r="1"><span class="t">Quên</span><span class="s">' + esc(rvIntervalLabel(card, 1)) + '</span></button>'
+        + '<button type="button" class="vocab-rv-rate is-good" data-rv="rate" data-r="2"><span class="t">Nhớ</span><span class="s">' + esc(rvIntervalLabel(card, 2)) + '</span></button>'
+        + '<button type="button" class="vocab-rv-rate is-easy" data-rv="rate" data-r="3"><span class="t">Dễ</span><span class="s">' + esc(rvIntervalLabel(card, 3)) + '</span></button>'
+        + '</div>';
+    }
+    return h;
+  }
+
+  function renderSummaryHtml() {
+    var r = review.results;
+    var done = r.good + r.easy + r.again;
+    var pct = done ? Math.round((r.good + r.easy) / done * 100) : 0;
+    var today = todayStr(), tomorrow = addDaysStr(today, 1);
+    var dueNow = countDueAll(), dueTomorrow = 0;
+    state.tabs.forEach(function (tab) {
+      tab.tables.forEach(function (tbl) {
+        tbl.rows.forEach(function (row) { if (rowHasWord(row) && row.srs && row.srs.due === tomorrow) dueTomorrow++; });
+      });
+    });
+    var missedRows = [];
+    review.missed.forEach(function (c) { if (missedRows.indexOf(c) === -1) missedRows.push(c); });
+    var h = '<div class="vocab-rv-sub">Hoàn thành ' + done + ' thẻ</div>';
+    h += '<div class="vocab-rv-result"><div class="vocab-rv-pct">' + pct + '%</div><div class="vocab-rv-pct-label">nhớ / trả lời đúng</div></div>';
+    h += '<div class="vocab-rv-stats">'
+      + '<span class="vocab-rv-chip">Nhớ <b>' + r.good + '</b></span>'
+      + '<span class="vocab-rv-chip">Dễ <b>' + r.easy + '</b></span>'
+      + '<span class="vocab-rv-chip">Quên <b>' + r.again + '</b></span>'
+      + '<span class="vocab-rv-chip">Process <b>+' + r.ticks + '</b></span>'
+      + '</div>';
+    h += '<p class="vocab-rv-hint">Còn đến hạn hôm nay: <b>' + dueNow + '</b> từ. Đến hạn ngày mai: <b>' + dueTomorrow + '</b> từ.</p>';
+    if (missedRows.length) {
+      h += '<div class="vocab-rv-label">Từ cần ôn lại</div><div class="vocab-rv-missed">'
+        + missedRows.map(function (c) { return '<span class="vocab-rv-missed-item">' + fmt(c.row.vocabulary) + '</span>'; }).join('')
+        + '</div>';
+    }
+    h += '<div class="vocab-rv-foot">'
+      + (missedRows.length ? '<button type="button" class="vocab-rv-secondary" data-rv="retry">Ôn lại ' + missedRows.length + ' từ chưa nhớ</button>' : '')
+      + '<button type="button" class="vocab-rv-primary" data-rv="close">Xong</button></div>';
+    return h;
+  }
+
+  function renderReview() {
+    if (!reviewRootEl || !review) return;
+    var html;
+    if (review.phase === 'setup') html = renderSetupHtml();
+    else if (review.phase === 'summary') html = rvShell('Kết quả', renderSummaryHtml());
+    else {
+      var t = review.scope.type === 'today' ? 'Ôn hôm nay' : 'Ôn tập · ' + (review.scope.title || '');
+      html = rvShell(t, renderCardHtml());
+    }
+    reviewRootEl.innerHTML = html;
+    if (window.MathJax && window.MathJax.typesetPromise) {
+      window.MathJax.typesetPromise([reviewRootEl]).catch(function () { /* bỏ qua */ });
+    }
+  }
+
+  function onReviewClick(ev) {
+    if (!review) return;
+    var el = ev.target.closest ? ev.target.closest('[data-rv]') : null;
+    if (!el) return;
+    var act = el.getAttribute('data-rv');
+    if (act === 'backdrop') {
+      if (ev.target === el && review.phase !== 'card') closeReview();
+    } else if (act === 'close') {
+      closeReview();
+    } else if (act === 'opt') {
+      var k = el.getAttribute('data-k'), v = el.getAttribute('data-v');
+      review.opts[k] = k === 'limit' ? parseInt(v, 10) : v;
+      renderReview();
+    } else if (act === 'shuffle') {
+      review.opts.shuffle = !!el.checked;
+    } else if (act === 'start') {
+      startSession();
+    } else if (act === 'flip') {
+      if (review.phase === 'card' && !review.flipped) { review.flipped = true; renderReview(); }
+    } else if (act === 'rate') {
+      if (review.phase === 'card' && review.flipped) {
+        rateCard(currentCard(), parseInt(el.getAttribute('data-r'), 10));
+        advance();
+      }
+    } else if (act === 'answer') {
+      answerQuiz(parseInt(el.getAttribute('data-i'), 10));
+    } else if (act === 'next') {
+      if (review.phase === 'card' && review.answered != null) advance();
+    } else if (act === 'retry') {
+      var seen = [], list = [];
+      review.missed.forEach(function (c) { if (seen.indexOf(c.row) === -1) { seen.push(c.row); list.push({ row: c.row, tbl: c.tbl, tab: c.tab }); } });
+      startSession(list);
+    }
+  }
+
+  function reviewKeydown(ev) {
+    if (!review) return;
+    var tag = ev.target && ev.target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    var key = ev.key;
+    if (key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); closeReview(); return; }
+    if (review.phase !== 'card') return;
+    var quiz = review.opts.mode === 'quiz' && review.q;
+    if (quiz) {
+      if (review.answered == null) {
+        var n = parseInt(key, 10);
+        if (n >= 1 && n <= review.q.options.length) { ev.preventDefault(); answerQuiz(n - 1); }
+      } else if (key === 'Enter' || key === ' ' || key === 'ArrowRight') {
+        ev.preventDefault();
+        advance();
+      }
+    } else if (!review.flipped) {
+      if (key === ' ' || key === 'Enter') { ev.preventDefault(); review.flipped = true; renderReview(); }
+    } else if (key === '1' || key === '2' || key === '3') {
+      ev.preventDefault();
+      rateCard(currentCard(), parseInt(key, 10));
+      advance();
+    }
+  }
+
   function render() {
     var scrollEl = root.querySelector('.vocab-tabs-scroll');
     var prevScroll = scrollEl ? scrollEl.scrollLeft : 0;
     var activeTab = ensureActiveTab();
+    var dueAll = countDueAll();
 
     var tabsHtml = state.tabs.map(function (t) {
       var isActive = activeTab && t.id === activeTab.id;
@@ -1433,6 +1979,7 @@
         + (activeTab.tables.length ? '<span class="vocab-panel-count">' + activeTab.tables.length + ' bảng</span>' : '')
         + '</div>'
         + '<div class="vocab-panel-actions">'
+        + '<button type="button" class="vocab-action-btn is-accent" data-vb="open-review-today"' + (dueAll ? '' : ' disabled') + ' title="' + (dueAll ? 'Ôn các từ đến hạn trong tất cả mục' : 'Hôm nay không còn từ nào đến hạn') + '">Ôn hôm nay (' + dueAll + ')</button>'
         + '<button type="button" class="vocab-action-btn is-accent" data-vb="create-table">+ Tạo bảng</button>'
         + '<button type="button" class="vocab-action-btn" data-vb="open-import" data-id="' + esc(activeTab.id) + '">Nhập dữ liệu</button>'
         + '<button type="button" class="vocab-action-btn" data-vb="start-rename" data-id="' + esc(activeTab.id) + '">Đổi tên</button>'
@@ -1837,6 +2384,10 @@
         saveState();
         render();
       }
+    } else if (act === 'open-review') {
+      openReview({ type: 'table', tid: tid });
+    } else if (act === 'open-review-today') {
+      openReview({ type: 'today' });
     } else if (act === 'toggle-collapse') {
       var colTab = ensureActiveTab();
       var colIdx = findTableIndex(colTab, tid);

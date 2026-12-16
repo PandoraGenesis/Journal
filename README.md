@@ -63,6 +63,8 @@ Mỗi mục con (ví dụ SAT, IELTS, Reading, Phrasal verb, Idiom) chứa đư�
 - **Nhập dữ liệu.** Nhập từ file `.csv`, `.tsv`, `.txt`, `.xlsx` hoặc từ link Google Sheet, thêm vào cuối bảng hoặc thay thế dữ liệu hiện có.
 - **Độ rộng cột thủ công.** Kéo mép phải của tiêu đề cột để đổi độ rộng, nhấp đúp vào mép đó để cột tự vừa với nội dung dài nhất, hoặc dùng nút **Reset cột** để đưa tất cả về mặc định. Bảng giữ đúng độ rộng bạn đã đặt, không tự giãn theo nội dung.
 - **Gộp ô ID.** Có chế độ gộp nhiều dòng liền nhau dưới cùng một ID.
+- **Ôn tập.** Nút **Ôn tập** trên mỗi bảng mở màn hình ôn với hai chế độ: **Flashcard** (từ → nghĩa hoặc nghĩa → từ, bấm Space để lật, phím 1/2/3 để chấm Quên/Nhớ/Dễ) và **Quiz trắc nghiệm** (đoán nghĩa, đoán từ từ định nghĩa, điền từ vào câu ví dụ; đáp án sai lấy từ các từ khác trong bảng). Có thể lọc theo từ đến hạn, chưa hoàn thành hoặc tất cả, giới hạn số thẻ và xáo trộn.
+- **Lịch ôn theo ngày.** Mỗi từ có ngày ôn kế tiếp (lặp lại ngắt quãng): Nhớ ôn lại sau 1, 3 ngày rồi dài dần; Dễ nhảy xa hơn; Quên ôn lại ngay. Nút **Ôn hôm nay (N)** gom các từ đến hạn của tất cả mục. Kết quả tự cộng ô **Process** (Nhớ +1, Dễ +2) nên cột Complete và Bar cập nhật theo. Lịch ôn được lưu cùng dữ liệu bảng, nằm trong sao lưu và đồng bộ.
 - **Thu gọn bảng.** Nút ▾ cạnh tựa đề thu gọn bảng chỉ còn dòng tựa đề, bấm ▸ để mở lại. Trạng thái được lưu.
 
 #### Movies
@@ -159,6 +161,8 @@ Each sub-section (for example SAT, IELTS, Reading, Phrasal verb, Idiom) can hold
 - **Import.** Import from `.csv`, `.tsv`, `.txt`, `.xlsx` files or a Google Sheet link, appending to the table or replacing its data.
 - **Manual column widths.** Drag the right edge of a column header to resize it, double-click the edge to fit the column to its longest content, or use **Reset cột** to reset them all to the defaults. The table keeps exactly the widths you set and does not stretch to fit its content.
 - **ID merging.** Consecutive rows can be merged under a single ID.
+- **Review.** The **Ôn tập** button on each table opens a review screen with two modes: **Flashcard** (word → meaning or meaning → word; Space to reveal, keys 1/2/3 to grade Forgot/Good/Easy) and **Multiple-choice quiz** (guess the meaning, guess the word from its definition, fill the blank in the example sentence; wrong options come from other words in the table). You can filter by due, incomplete or all words, limit the number of cards and shuffle.
+- **Daily schedule.** Each word has a next review date (spaced repetition): Good comes back after 1, then 3 days and so on; Easy jumps further; Forgot comes back right away. **Ôn hôm nay (N)** gathers the due words from all sub-sections. Results add Process ticks automatically (Good +1, Easy +2), so Complete and Bar update too. The schedule is stored with the table data, so it is included in backups and sync.
 - **Collapse tables.** The ▾ button next to the title folds a table down to its title row, and ▸ opens it again. The state is saved.
 
 #### Movies
