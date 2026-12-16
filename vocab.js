@@ -1383,16 +1383,16 @@
 
           return '<tr data-tid="' + esc(tbl.id) + '" data-r="' + ri + '">'
             + idCellHtml
-            + '<td class="vocab-td-input"' + columnWidthStyle(tbl, 'vocabulary') + ' data-vb-col="vocabulary"><textarea rows="1" class="vocab-cell-input vocab-cell-vocab" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="vocabulary" placeholder="Nhập từ…" autocomplete="off">' + esc(r.vocabulary) + '</textarea></td>'
-            + '<td class="vocab-td-input"' + columnWidthStyle(tbl, 'phonetic') + ' data-vb-col="phonetic"><textarea rows="1" class="vocab-cell-input vocab-cell-ipa" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="phonetic" placeholder="/ipa/" autocomplete="off">' + esc(r.phonetic) + '</textarea></td>'
+            + '<td class="vocab-td-input"' + columnWidthStyle(tbl, 'vocabulary') + ' data-vb-col="vocabulary"><input type="text" class="vocab-cell-input vocab-cell-vocab" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="vocabulary" value="' + esc(r.vocabulary) + '" placeholder="Nhập từ…" autocomplete="off" /></td>'
+            + '<td class="vocab-td-input"' + columnWidthStyle(tbl, 'phonetic') + ' data-vb-col="phonetic"><input type="text" class="vocab-cell-input vocab-cell-ipa" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="phonetic" value="' + esc(r.phonetic) + '" placeholder="/ipa/" autocomplete="off" /></td>'
             + '<td class="vocab-td-pos"' + columnWidthStyle(tbl, 'pos') + ' data-vb-col="pos"><button type="button" class="vocab-pos-btn" data-vb="open-pos" data-tid="' + esc(tbl.id) + '" data-r="' + ri + '">' + renderPosCellHtml(r.pos) + '</button></td>'
-            + '<td class="vocab-td-input"' + columnWidthStyle(tbl, 'meaning') + ' data-vb-col="meaning"><textarea rows="1" class="vocab-cell-input" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="meaning" placeholder="Nghĩa…" autocomplete="off">' + esc(r.meaning) + '</textarea></td>'
+            + '<td class="vocab-td-input"' + columnWidthStyle(tbl, 'meaning') + ' data-vb-col="meaning"><input type="text" class="vocab-cell-input" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="meaning" value="' + esc(r.meaning) + '" placeholder="Nghĩa…" autocomplete="off" /></td>'
             + '<td class="vocab-td-area"' + columnWidthStyle(tbl, 'definition') + ' data-vb-col="definition"><div class="vocab-cell-area" contenteditable="true" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="definition" data-placeholder="English definition…">' + esc(r.definition) + '</div></td>'
             + '<td class="vocab-td-area"' + columnWidthStyle(tbl, 'synonym') + ' data-vb-col="synonym"><div class="vocab-cell-area" contenteditable="true" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="synonym" data-placeholder="Synonyms…">' + esc(r.synonym) + '</div></td>'
             + '<td class="vocab-td-area"' + columnWidthStyle(tbl, 'antonym') + ' data-vb-col="antonym"><div class="vocab-cell-area" contenteditable="true" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="antonym" data-placeholder="Antonyms…">' + esc(r.antonym) + '</div></td>'
             + '<td class="vocab-td-area"' + columnWidthStyle(tbl, 'example') + ' data-vb-col="example"><div class="vocab-cell-area" contenteditable="true" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="example" data-placeholder="Example sentence…">' + esc(r.example) + '</div></td>'
             + '<td class="vocab-td-word"' + columnWidthStyle(tbl, 'word') + ' data-vb-col="word" data-vb-word="' + ri + '">' + (r.meaning ? esc(r.meaning) : '<span class="vocab-check-empty">—</span>') + '</td>'
-            + '<td class="vocab-td-input"' + columnWidthStyle(tbl, 'revision') + ' data-vb-col="revision"><textarea rows="1" class="vocab-cell-input" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="revision" placeholder="Ôn lại từ…" autocomplete="off">' + esc(r.revision) + '</textarea></td>'
+            + '<td class="vocab-td-input"' + columnWidthStyle(tbl, 'revision') + ' data-vb-col="revision"><input type="text" class="vocab-cell-input" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="revision" value="' + esc(r.revision) + '" placeholder="Ôn lại từ…" autocomplete="off" /></td>'
             + '<td class="vocab-td-check"' + columnWidthStyle(tbl, 'check') + ' data-vb-col="check" data-vb-check="' + ri + '">' + renderCheckBadgeHtml(r) + '</td>'
             + '<td class="vocab-td-proc"' + columnWidthStyle(tbl, 'process') + ' data-vb-col="process"><div class="vocab-proc-grid">' + ticksHtml + '</div></td>'
             + '<td class="vocab-td-pct"' + columnWidthStyle(tbl, 'pct') + ' data-vb-col="pct" data-vb-pct="' + ri + '">' + pct + '%</td>'
@@ -2243,7 +2243,6 @@
       var addInput = document.getElementById('vocab-add-input');
       if (addInput) addInput.focus();
     }
-    window.requestAnimationFrame(function () { fitVocabTextAreas(root); });
   }
 
   function scrollTabIntoView(id) {
@@ -2932,7 +2931,6 @@
         var checkCell = tr.querySelector('[data-vb-check]');
         if (checkCell) checkCell.innerHTML = renderCheckBadgeHtml(row);
       }
-      if (t.tagName === 'TEXTAREA') fitVocabTextAreas(t.closest('table'));
       if (field === 'vocabulary') {
         if (!val.trim()) {
           clearRowDependentFields(tid, r, tr);
@@ -3014,7 +3012,7 @@
     for (var i = 0; i < cells.length; i++) {
       var cell = cells[i];
       var isHead = cell.tagName === 'TH';
-      var target = cell.querySelector('input.vocab-cell-input, textarea.vocab-cell-input, .vocab-cell-area');
+      var target = cell.querySelector('input.vocab-cell-input, .vocab-cell-area');
       var el = target || cell;
       var cs = window.getComputedStyle(el);
       ctx.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
@@ -3076,19 +3074,6 @@
         sum += parseFloat(ths[i].style.width) || parseFloat(window.getComputedStyle(ths[i]).width) || 0;
       }
       if (sum) tables[t].style.width = Math.round(sum) + 'px';
-      fitVocabTextAreas(tables[t]);
-    }
-  }
-
-  function fitVocabTextAreas(table) {
-    if (!table) table = root;
-    var areas = table.querySelectorAll('.vocab-cell-input, .vocab-cell-area');
-    for (var i = 0; i < areas.length; i++) {
-      var area = areas[i];
-      if (area.tagName === 'TEXTAREA') {
-        area.style.height = 'auto';
-        area.style.height = Math.max(28, area.scrollHeight) + 'px';
-      }
     }
   }
   /* Thu nhỏ chữ của các tab cho đến khi thấy đủ tên (tối thiểu 8px),
@@ -3146,11 +3131,6 @@
     });
   }
   window.addEventListener('resize', queueFitTabs);
-  window.addEventListener('resize', function () {
-    window.requestAnimationFrame(function () {
-      root.querySelectorAll('.vocab-table').forEach(function (table) { fitVocabTextAreas(table); });
-    });
-  });
   if (window.ResizeObserver) {
     tabsResizeObs = new ResizeObserver(queueFitTabs);
     tabsResizeObs.observe(root);
@@ -3215,7 +3195,6 @@
       cells[i].style.minWidth = width + 'px';
       cells[i].style.maxWidth = 'none';
     }
-    fitVocabTextAreas(colResize.table);
     if (colResize.col === 'id') {
       colResize.table.style.setProperty('--vocab-id-width', width + 'px');
     }
