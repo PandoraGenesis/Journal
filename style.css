@@ -2120,9 +2120,22 @@
 .mv-toolbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 12px;
   margin-bottom: 14px;
+}
+
+.mv-actions {
+  display: flex;
+  justify-content: center;
+  margin: 12px 0 20px;
+}
+
+.mv-actions .action-add {
+  flex: 0 0 auto;
+  min-width: 140px;
+  height: 38px;
+  text-align: center;
 }
 
 .mv-count {
