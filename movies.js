@@ -82,6 +82,7 @@
 
   function genreHtml(m, i) {
     return '<select class="mv-genre" data-mv="genre" data-i="' + i + '" aria-label="Thể loại">'
+      + '<option value="" hidden' + (m.genre === '' ? ' selected' : '') + '>Chọn thể loại</option>'
       + GENRES.map(function (g) {
         return '<option value="' + g[0] + '"' + (m.genre === g[0] ? ' selected' : '') + '>' + g[0] + '</option>';
       }).join('')
@@ -182,7 +183,7 @@
     var act = t.getAttribute('data-mv');
     var i = parseInt(t.getAttribute('data-i'), 10);
     if (act === 'add') {
-      movies.push({ img: '', title: '', d: '', m: '', y: '', rating: 0, genre: GENRES[0][0], collapsed: false });
+      movies.push({ img: '', title: '', d: '', m: '', y: '', rating: 0, genre: '', collapsed: false });
       save(); render();
       var cards = root.querySelectorAll('.mv-card');
       var last = cards[cards.length - 1];
