@@ -3344,7 +3344,7 @@
 }
 
 .vocab-table tbody tr.is-looking-up .vocab-cell-ipa,
-.vocab-table tbody tr.is-looking-up [data-vb-field="definition"] {
+.vocab-table tbody tr[data-vb-field="definition"] {
   opacity: .55;
 }
 
@@ -3409,14 +3409,37 @@
   background: rgba(5, 150, 105, .18);
 }
 
+/* Tối ưu hiệu năng khi kéo giãn cách cột thủ công:
+   - Ngắt toàn bộ transition / hover / subpixel text-overflow recalculation trong lúc kéo
+   - Bật contain layout style để trình duyệt không tính toán lại toàn trang trên từng frame */
+.vocab-table.is-resizing-columns {
+  contain: layout style;
+}
+
 .vocab-table.is-resizing-columns,
 .vocab-table.is-resizing-columns * {
   user-select: none;
+  transition: none !important;
+  animation: none !important;
+}
+
+.vocab-table.is-resizing-columns thead th,
+.vocab-table.is-resizing-columns tbody td {
+  text-overflow: clip;
+}
+
+.vocab-table.is-resizing-columns tbody tr:hover td {
+  background: var(--surface);
+}
+
+.vocab-table.is-resizing-columns .vocab-proc-box:hover {
+  transform: none;
 }
 
 .vocab-is-resizing-columns,
 .vocab-is-resizing-columns * {
   cursor: col-resize !important;
+  user-select: none !important;
 }
 
 .vocab-merge-bar {
