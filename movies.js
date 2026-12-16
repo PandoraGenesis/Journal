@@ -92,7 +92,7 @@
   function cardHtml(m, i) {
     var img = m.img
       ? '<img src="' + esc(m.img) + '" alt="" />'
-      : '<div class="mv-img-empty"><span class="mv-img-plus">+</span><span>Tải ảnh lên</span></div>';
+      : '<div class="mv-img-empty"><span class="mv-img-plus">+</span><span>Tải ảnh lên</span><span class="mv-img-paste">Ctrl+V hoặc kéo thả ảnh</span></div>';
     return '<div class="card mv-card' + (m.collapsed ? ' is-collapsed' : '') + '" data-i="' + i + '">'
       + '<div class="mv-head">'
       + '<span class="mv-stt">' + (i + 1) + '</span>'
@@ -101,7 +101,7 @@
       + '<button type="button" class="mv-del" data-mv="delete" data-i="' + i + '" title="Xóa phim này" aria-label="Xóa phim">✕</button>'
       + '</div>'
       + '</div>'
-      + '<div class="mv-img" data-mv="pick-img" data-i="' + i + '" role="button" tabindex="0" title="Bấm để chọn ảnh">' + img
+      + '<div class="mv-img" data-mv="pick-img" data-i="' + i + '" role="button" tabindex="0" title="Chọn, dán bằng Ctrl+V hoặc kéo thả ảnh">' + img
       + (m.img ? '<button type="button" class="mv-img-remove" data-mv="remove-img" data-i="' + i + '" title="Gỡ ảnh" aria-label="Gỡ ảnh">✕</button>' : '')
       + '</div>'
       + '<input type="text" class="mv-title" data-mv="title" data-i="' + i + '" value="' + esc(m.title) + '" placeholder="Tên phim" autocomplete="off" />'
@@ -159,22 +159,78 @@
   fileInput.style.display = 'none';
   document.body.appendChild(fileInput);
   var pickIdx = -1;
+
+  function setMovieImage(idx, file) {
+    if (!file || idx < 0 || !movies[idx]) return;
+    if (file.type && file.type.indexOf('image/') !== 0) {
+      alert('Chỉ có thể dán hoặc tải lên file ảnh.');
+      return;
+    }
+    compress(file, function (dataUrl) {
+      var prev = movies[idx].img;
+      movies[idx].img = dataUrl;
+      if (!save()) movies[idx].img = prev;
+      render();
+      setPasteTarget(idx);
+    });
+  }
+
   fileInput.addEventListener('change', function () {
     var f = fileInput.files && fileInput.files[0];
     fileInput.value = '';
     if (!f || pickIdx < 0 || !movies[pickIdx]) return;
     var idx = pickIdx;
-    compress(f, function (dataUrl) {
-      var prev = movies[idx].img;
-      movies[idx].img = dataUrl;
-      if (!save()) movies[idx].img = prev;
-      render();
-    });
+    setMovieImage(idx, f);
   });
 
-  function openPicker(idx) { pickIdx = idx; fileInput.click(); }
+  function openPicker(idx) {
+    pickIdx = idx;
+    setPasteTarget(idx);
+    fileInput.click();
+  }
+
+  function setPasteTarget(idx) {
+    pickIdx = idx;
+    root.querySelectorAll('.mv-img.is-paste-target').forEach(function (el) {
+      el.classList.remove('is-paste-target');
+    });
+    var target = root.querySelector('.mv-img[data-i="' + idx + '"]');
+    if (target) target.classList.add('is-paste-target');
+  }
+
+  document.addEventListener('paste', function (ev) {
+    var section = root.closest('.app-section');
+    if (section && section.hidden) return;
+    var clipboard = ev.clipboardData;
+    if (!clipboard) return;
+    var file = null;
+    var items = clipboard.items || [];
+    for (var n = 0; n < items.length; n++) {
+      if (items[n].kind === 'file' && /^image\//i.test(items[n].type)) {
+        file = items[n].getAsFile();
+        break;
+      }
+    }
+    if (!file && clipboard.files && clipboard.files.length) {
+      for (var f = 0; f < clipboard.files.length; f++) {
+        if (/^image\//i.test(clipboard.files[f].type)) {
+          file = clipboard.files[f];
+          break;
+        }
+      }
+    }
+    if (!file) return;
+
+    var imgArea = ev.target && ev.target.closest ? ev.target.closest('.mv-img[data-i]') : null;
+    var idx = imgArea ? parseInt(imgArea.getAttribute('data-i'), 10) : pickIdx;
+    if (idx < 0 || !movies[idx]) return;
+    ev.preventDefault();
+    setMovieImage(idx, file);
+  });
 
   root.addEventListener('click', function (ev) {
+    var card = ev.target.closest ? ev.target.closest('.mv-card[data-i]') : null;
+    if (card) setPasteTarget(parseInt(card.getAttribute('data-i'), 10));
     var t = ev.target.closest ? ev.target.closest('[data-mv]') : null;
     if (!t) return;
     var act = t.getAttribute('data-mv');
@@ -221,6 +277,37 @@
       ev.preventDefault();
       openPicker(parseInt(ev.target.getAttribute('data-i'), 10));
     }
+  });
+
+  root.addEventListener('focusin', function (ev) {
+    var card = ev.target.closest ? ev.target.closest('.mv-card[data-i]') : null;
+    if (card) setPasteTarget(parseInt(card.getAttribute('data-i'), 10));
+  });
+
+  root.addEventListener('dragover', function (ev) {
+    var target = ev.target.closest ? ev.target.closest('.mv-img[data-i]') : null;
+    if (!target) return;
+    ev.preventDefault();
+    if (ev.dataTransfer) ev.dataTransfer.dropEffect = 'copy';
+    setPasteTarget(parseInt(target.getAttribute('data-i'), 10));
+    target.classList.add('is-drag-over');
+  });
+
+  root.addEventListener('dragleave', function (ev) {
+    var target = ev.target.closest ? ev.target.closest('.mv-img[data-i]') : null;
+    if (target) target.classList.remove('is-drag-over');
+  });
+
+  root.addEventListener('drop', function (ev) {
+    var target = ev.target.closest ? ev.target.closest('.mv-img[data-i]') : null;
+    if (!target) return;
+    ev.preventDefault();
+    target.classList.remove('is-drag-over');
+    var idx = parseInt(target.getAttribute('data-i'), 10);
+    var files = ev.dataTransfer && ev.dataTransfer.files;
+    if (!files || !files.length) return;
+    setPasteTarget(idx);
+    setMovieImage(idx, files[0]);
   });
 
   root.addEventListener('input', function (ev) {

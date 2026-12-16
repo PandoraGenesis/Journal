@@ -87,7 +87,7 @@ Nút **Ôn tập** trên mỗi bảng cung cấp Flashcard và Quiz trắc nghi�
 
 - Thêm/xóa phim, thu gọn thẻ hoặc đổi tên.
 - Nhập tên, thể loại, ngày xem và đánh giá 1–5 sao.
-- Chọn ảnh từ máy; ảnh được cắt 16:9 và nén trước khi lưu.
+- Chọn ảnh từ máy, dán bằng Ctrl+V hoặc kéo thả ảnh vào ô; ảnh được cắt 16:9 và nén trước khi lưu.
 - Tìm theo tên, số thứ tự, thể loại, ngày hoặc mức sao.
 - Bảng tổng hợp cho biết số phim theo từng thể loại.
 - Hỗ trợ 16 thể loại: Action, Adventure, Animation, Comedy, Crime, Drama, Fantasy, History, Horror, Musical, Mystery, Romance, Sci-Fi, Thriller, War và Western.
