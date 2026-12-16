@@ -608,26 +608,45 @@
 
     var out = { phonetic: '', definition: '', synonym: '', antonym: '' };
     var enc = encodeURIComponent(word);
+    var lookupWords = [word];
+    [word.replace(/\s+/g, '-'), word.replace(/\s+/g, '')].forEach(function (variant) {
+      if (variant && lookupWords.indexOf(variant) === -1) lookupWords.push(variant);
+    });
+
+    function normalizePhonetic(value) {
+      var ipa = String(value || '').trim();
+      if (!ipa) return '';
+      ipa = ipa.replace(/^\/\s*|\s*\/$/g, '');
+      return ipa ? '/' + ipa + '/' : '';
+    }
 
     try {
-      var res = await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + enc);
-      if (res.ok) {
-        var data = await res.json();
-        if (Array.isArray(data) && data.length) {
-          var entry = data[0];
-          if (entry.phonetic) {
-            out.phonetic = entry.phonetic;
-          } else if (Array.isArray(entry.phonetics)) {
-            for (var i = 0; i < entry.phonetics.length; i++) {
-              if (entry.phonetics[i] && entry.phonetics[i].text) {
-                out.phonetic = entry.phonetics[i].text;
-                break;
+      var entries = [];
+      for (var lookupIndex = 0; lookupIndex < lookupWords.length && !entries.length; lookupIndex++) {
+        var variantEnc = encodeURIComponent(lookupWords[lookupIndex]);
+        var res = await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + variantEnc);
+        if (res.ok) {
+          var data = await res.json();
+          if (Array.isArray(data) && data.length) entries = data;
+        }
+      }
+      if (entries.length) {
+        var defs = [];
+        var syns = [];
+        var ants = [];
+        entries.forEach(function (entry) {
+          if (!out.phonetic) {
+            if (entry.phonetic) out.phonetic = normalizePhonetic(entry.phonetic);
+            if (Array.isArray(entry.phonetics)) {
+              for (var i = 0; i < entry.phonetics.length; i++) {
+                var text = entry.phonetics[i] && entry.phonetics[i].text;
+                if (text) {
+                  out.phonetic = normalizePhonetic(text);
+                  break;
+                }
               }
             }
           }
-          var defs = [];
-          var syns = [];
-          var ants = [];
           (entry.meanings || []).forEach(function (m) {
             if (Array.isArray(m.synonyms)) syns = syns.concat(m.synonyms);
             if (Array.isArray(m.antonyms)) ants = ants.concat(m.antonyms);
@@ -637,44 +656,80 @@
               if (d && Array.isArray(d.antonyms)) ants = ants.concat(d.antonyms);
             });
           });
-          out.definition = defs[0] || '';
-          out.synonym = uniqueList(syns).slice(0, 4).join(', ');
-          out.antonym = uniqueList(ants).slice(0, 4).join(', ');
-        }
+        });
+        out.definition = defs[0] || '';
+        out.synonym = uniqueList(syns).slice(0, 4).join(', ');
+        out.antonym = uniqueList(ants).slice(0, 4).join(', ');
       }
     } catch (e) { /* bỏ qua lỗi mạng */ }
 
     try {
       var tasks = [];
       if (!out.synonym) {
-        tasks.push(
-          fetch('https://api.datamuse.com/words?rel_syn=' + enc + '&max=4')
-            .then(function (r) { return r.ok ? r.json() : []; })
-            .then(function (arr) {
-              if (Array.isArray(arr) && arr.length) {
-                out.synonym = arr.map(function (x) { return x.word; }).filter(Boolean).slice(0, 4).join(', ');
-              }
-            }).catch(function () {})
-        );
+        lookupWords.forEach(function (lookupWordVariant) {
+          var variantEnc = encodeURIComponent(lookupWordVariant);
+          tasks.push(
+            fetch('https://api.datamuse.com/words?rel_syn=' + variantEnc + '&max=4')
+              .then(function (r) { return r.ok ? r.json() : []; })
+              .then(function (arr) {
+                if (!out.synonym && Array.isArray(arr) && arr.length) {
+                  out.synonym = arr.map(function (x) { return x.word; }).filter(Boolean).slice(0, 4).join(', ');
+                }
+              }).catch(function () {})
+          );
+        });
       }
       if (!out.antonym) {
+        lookupWords.forEach(function (lookupWordVariant) {
+          var variantEnc = encodeURIComponent(lookupWordVariant);
+          tasks.push(
+            fetch('https://api.datamuse.com/words?rel_ant=' + variantEnc + '&max=4')
+              .then(function (r) { return r.ok ? r.json() : []; })
+              .then(function (arr) {
+                if (!out.antonym && Array.isArray(arr) && arr.length) {
+                  out.antonym = arr.map(function (x) { return x.word; }).filter(Boolean).slice(0, 4).join(', ');
+                }
+              }).catch(function () {})
+          );
+        });
+      }
+      if (!out.definition) {
+        lookupWords.forEach(function (lookupWordVariant) {
+          var variantEnc = encodeURIComponent(lookupWordVariant);
+          tasks.push(
+            fetch('https://api.datamuse.com/words?sp=' + variantEnc + '&md=d&max=3')
+              .then(function (r) { return r.ok ? r.json() : []; })
+              .then(function (arr) {
+                if (!out.definition && Array.isArray(arr)) {
+                  for (var i = 0; i < arr.length && !out.definition; i++) {
+                    if (arr[i] && Array.isArray(arr[i].defs) && arr[i].defs.length) {
+                      out.definition = String(arr[i].defs[0]).replace(/^[a-z]+\t/i, '');
+                    }
+                  }
+                }
+              }).catch(function () {})
+          );
+        });
         tasks.push(
-          fetch('https://api.datamuse.com/words?rel_ant=' + enc + '&max=4')
-            .then(function (r) { return r.ok ? r.json() : []; })
-            .then(function (arr) {
-              if (Array.isArray(arr) && arr.length) {
-                out.antonym = arr.map(function (x) { return x.word; }).filter(Boolean).slice(0, 4).join(', ');
+          fetch('https://en.wiktionary.org/api/rest_v1/page/summary/' + enc)
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (summary) {
+              if (!out.definition && summary) {
+                var text = String(summary.extract || summary.description || '').trim();
+                if (text) out.definition = text;
               }
             }).catch(function () {})
         );
       }
-      if (!out.definition) {
+      if (!out.phonetic) {
         tasks.push(
-          fetch('https://api.datamuse.com/words?sp=' + enc + '&md=d&max=1')
-            .then(function (r) { return r.ok ? r.json() : []; })
-            .then(function (arr) {
-              if (Array.isArray(arr) && arr[0] && Array.isArray(arr[0].defs) && arr[0].defs.length) {
-                out.definition = String(arr[0].defs[0]).replace(/^[a-z]+\t/i, '');
+          fetch('https://en.wiktionary.org/api/rest_v1/page/html/' + enc)
+            .then(function (r) { return r.ok ? r.text() : ''; })
+            .then(function (html) {
+              if (!out.phonetic && html) {
+                var match = html.match(/class="[^"]*(?:IPA|ipa)[^"]*"[^>]*>([^<]+)/i);
+                if (!match) match = html.match(/<span[^>]*>(\s*(?:\/[^\/]+\/|[A-Za-zÀ-ÿ]*ˈ[A-Za-zÀ-ÿ]*)\s*)<\/span>/i);
+                if (match) out.phonetic = normalizePhonetic(match[1]);
               }
             }).catch(function () {})
         );
