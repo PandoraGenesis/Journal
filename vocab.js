@@ -1504,11 +1504,6 @@
     tbl.rows.forEach(function (row) { if (rowHasWord(row) && rowIsDue(row, today)) n++; });
     return n;
   }
-  function countDueAll() {
-    var n = 0;
-    state.tabs.forEach(function (tab) { tab.tables.forEach(function (tbl) { n += countDueInTable(tbl); }); });
-    return n;
-  }
   function shuffleArr(arr) {
     for (var i = arr.length - 1; i > 0; i--) {
       var j = Math.floor(Math.random() * (i + 1));
@@ -1616,8 +1611,7 @@
     Object.keys(lastReviewOpts).forEach(function (k) { opts[k] = lastReviewOpts[k]; });
     var items = collectReviewItems(scope);
     var st = reviewStats(items);
-    if (scope.type === 'today') opts.filter = 'due';
-    else if (!opts.filter || (opts.filter === 'due' && !st.due) || (opts.filter === 'incomplete' && !st.incomplete)) {
+    if (!opts.filter || (opts.filter === 'due' && !st.due) || (opts.filter === 'incomplete' && !st.incomplete)) {
       opts.filter = st.due ? 'due' : (st.incomplete ? 'incomplete' : 'all');
     }
     if (scope.type === 'table') {
@@ -1726,10 +1720,8 @@
         out.push(text);
       });
     }
-    var all = collectReviewItems({ type: 'all' });
-    take(all.filter(function (it) { return it.tbl === card.tbl; }));
-    if (out.length < want) take(all.filter(function (it) { return it.tab === card.tab && it.tbl !== card.tbl; }));
-    if (out.length < want) take(all.filter(function (it) { return it.tab !== card.tab; }));
+    var sameTable = collectReviewItems({ type: 'table', tid: card.tbl.id });
+    take(sameTable);
     return out;
   }
 
@@ -1811,13 +1803,12 @@
 
   function renderSetupHtml() {
     var o = review.opts;
-    var isToday = review.scope.type === 'today';
     var items = collectReviewItems(review.scope);
     var st = reviewStats(items);
     var planned = reviewPlannedCount();
-    var title = isToday ? 'Ôn hôm nay' : 'Ôn tập · ' + (review.scope.title || '');
+    var title = 'Ôn tập · ' + (review.scope.title || '');
     var h = '';
-    h += '<div class="vocab-rv-sub">' + (isToday ? 'Các từ đến hạn trong tất cả mục' : 'Chọn cách ôn cho bảng này') + '</div>';
+    h += '<div class="vocab-rv-sub">Chọn cách ôn cho bảng này</div>';
     h += '<div class="vocab-rv-stats">'
       + '<span class="vocab-rv-chip">Tổng <b>' + st.total + '</b></span>'
       + '<span class="vocab-rv-chip">Đến hạn <b>' + st.due + '</b></span>'
@@ -1826,14 +1817,12 @@
       + '</div>';
     h += '<div class="vocab-rv-group"><div class="vocab-rv-label">Chế độ</div>'
       + rvSeg('mode', [{ v: 'flash', t: 'Flashcard' }, { v: 'quiz', t: 'Quiz trắc nghiệm' }], o.mode) + '</div>';
-    if (!isToday) {
-      h += '<div class="vocab-rv-group"><div class="vocab-rv-label">Phạm vi</div>'
-        + rvSeg('filter', [
-          { v: 'due', t: 'Đến hạn (' + st.due + ')' },
-          { v: 'incomplete', t: 'Chưa hoàn thành (' + st.incomplete + ')' },
-          { v: 'all', t: 'Tất cả (' + st.total + ')' }
-        ], o.filter) + '</div>';
-    }
+    h += '<div class="vocab-rv-group"><div class="vocab-rv-label">Phạm vi</div>'
+      + rvSeg('filter', [
+        { v: 'due', t: 'Đến hạn (' + st.due + ')' },
+        { v: 'incomplete', t: 'Chưa hoàn thành (' + st.incomplete + ')' },
+        { v: 'all', t: 'Tất cả (' + st.total + ')' }
+      ], o.filter) + '</div>';
     if (o.mode === 'flash') {
       h += '<div class="vocab-rv-group"><div class="vocab-rv-label">Mặt trước của thẻ</div>'
         + rvSeg('dir', [{ v: 'wm', t: 'Từ → Nghĩa' }, { v: 'mw', t: 'Nghĩa → Từ' }], o.dir) + '</div>';
@@ -1923,11 +1912,11 @@
     var done = r.good + r.easy + r.again;
     var pct = done ? Math.round((r.good + r.easy) / done * 100) : 0;
     var today = todayStr(), tomorrow = addDaysStr(today, 1);
-    var dueNow = countDueAll(), dueTomorrow = 0;
-    state.tabs.forEach(function (tab) {
-      tab.tables.forEach(function (tbl) {
-        tbl.rows.forEach(function (row) { if (rowHasWord(row) && row.srs && row.srs.due === tomorrow) dueTomorrow++; });
-      });
+    var tableScopeItems = collectReviewItems(review.scope);
+    var dueNow = 0, dueTomorrow = 0;
+    tableScopeItems.forEach(function (it) {
+      if (rowIsDue(it.row, today)) dueNow++;
+      if (it.row.srs && it.row.srs.due === tomorrow) dueTomorrow++;
     });
     var missedRows = [];
     review.missed.forEach(function (c) { if (missedRows.indexOf(c) === -1) missedRows.push(c); });
@@ -1957,7 +1946,7 @@
     if (review.phase === 'setup') html = renderSetupHtml();
     else if (review.phase === 'summary') html = rvShell('Kết quả', renderSummaryHtml());
     else {
-      var t = review.scope.type === 'today' ? 'Ôn hôm nay' : 'Ôn tập · ' + (review.scope.title || '');
+      var t = 'Ôn tập · ' + (review.scope.title || '');
       html = rvShell(t, renderCardHtml());
     }
     reviewRootEl.innerHTML = html;
@@ -2038,7 +2027,6 @@
     var scrollEl = root.querySelector('.vocab-tabs-scroll');
     var prevScroll = scrollEl ? scrollEl.scrollLeft : 0;
     var activeTab = ensureActiveTab();
-    var dueAll = countDueAll();
     var visibleTables = activeTab ? activeTab.tables : [];
     if (activeTab && activeTab.id === 'ielts') {
       visibleTables = activeTab.tables.filter(function (tbl) {
@@ -2078,7 +2066,6 @@
         + (visibleTables.length ? '<span class="vocab-panel-count">' + visibleTables.length + ' bảng</span>' : '')
         + '</div>'
         + '<div class="vocab-panel-actions">'
-        + '<button type="button" class="vocab-action-btn is-accent" data-vb="open-review-today"' + (dueAll ? '' : ' disabled') + ' title="' + (dueAll ? 'Ôn các từ đến hạn trong tất cả mục' : 'Hôm nay không còn từ nào đến hạn') + '">Ôn hôm nay (' + dueAll + ')</button>'
         + '<button type="button" class="vocab-action-btn is-accent" data-vb="create-table">+ Tạo bảng</button>'
         + '<button type="button" class="vocab-action-btn" data-vb="open-import" data-id="' + esc(activeTab.id) + '">Nhập dữ liệu</button>'
         + '<button type="button" class="vocab-action-btn" data-vb="start-rename" data-id="' + esc(activeTab.id) + '">Đổi tên</button>'
@@ -2510,8 +2497,6 @@
       }
     } else if (act === 'open-review') {
       openReview({ type: 'table', tid: tid });
-    } else if (act === 'open-review-today') {
-      openReview({ type: 'today' });
     } else if (act === 'toggle-collapse') {
       var colTab = ensureActiveTab();
       var colIdx = findTableIndex(colTab, tid);
