@@ -236,11 +236,20 @@
   <script src="movies.js"></script>
   <script>
     if ('serviceWorker' in navigator) {
+      sessionStorage.removeItem('sw-reloaded');
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('sw.js').then(registration => {
+        navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(registration => {
           console.log('ServiceWorker registration successful with scope: ', registration.scope);
+          registration.update();
         }).catch(err => {
           console.log('ServiceWorker registration failed: ', err);
+        });
+
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (!sessionStorage.getItem('sw-reloaded')) {
+            sessionStorage.setItem('sw-reloaded', '1');
+            window.location.reload();
+          }
         });
       });
     }

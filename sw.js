@@ -1,4 +1,4 @@
-const CACHE_NAME = 'english-journal-cache-v83';
+const CACHE_NAME = 'english-journal-cache-v84';
 const urlsToCache = [
   './',
   './index.html',
@@ -7,49 +7,55 @@ const urlsToCache = [
   './sections.js',
   './vocab.js',
   './movies.js',
-  './logo.png'
+  './logo.png',
+  './manifest.json'
 ];
 
 self.addEventListener('install', event => {
-  // Bắt buộc Service Worker mới kích hoạt ngay lập tức (bỏ qua trạng thái waiting)
-  self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then(cache => cache.addAll(urlsToCache.map(url => new Request(url, { cache: 'reload' }))))
   );
+  self.skipWaiting();
 });
 
-// Xoá bộ nhớ đệm cũ khi có phiên bản Service Worker mới
 self.addEventListener('activate', event => {
-  event.waitUntil(
-    caches.keys().then(cacheNames => {
-      return Promise.all(
-        cacheNames.map(cacheName => {
-          if (cacheName !== CACHE_NAME) {
-            return caches.delete(cacheName);
-          }
-        })
-      );
-    })
-  );
-  // Yêu cầu các trang đang mở sử dụng ngay Service Worker mới
-  event.waitUntil(self.clients.claim());
+  event.waitUntil((async () => {
+    const cacheNames = await caches.keys();
+    await Promise.all(
+      cacheNames
+        .filter(cacheName => cacheName !== CACHE_NAME)
+        .map(cacheName => caches.delete(cacheName))
+    );
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener('fetch', event => {
-  // Chỉ cache các file tĩnh của web (cùng tên miền) và phương thức GET
-  // Bỏ qua các kết nối API, Firebase, Firestore để không gây lỗi đồng bộ
   if (event.request.method !== 'GET' || !event.request.url.startsWith(self.location.origin)) {
     return;
   }
 
+  if (event.request.url.includes('/api/') || event.request.url.includes('firebase')) {
+    return;
+  }
+
   event.respondWith(
-    caches.match(event.request)
-      .then(response => {
-        if (response) {
-          return response; // Return from cache
-        }
-        return fetch(event.request); // Fetch from network
-      })
+    fetch(event.request).then(response => {
+      if (response && response.ok) {
+        const responseCopy = response.clone();
+        caches.open(CACHE_NAME).then(cache => cache.put(event.request, responseCopy));
+      }
+      return response;
+    }).catch(async () => {
+      const cachedResponse = await caches.match(event.request);
+      if (cachedResponse) {
+        return cachedResponse;
+      }
+      if (event.request.mode === 'navigate') {
+        return caches.match('./index.html');
+      }
+      return new Response('Offline', { status: 503, statusText: 'Offline' });
+    })
   );
 });
