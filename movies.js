@@ -10,9 +10,9 @@
   var GENRES = [
     ['Action', '#E11D48'], ['Adventure', '#16A34A'], ['Animation', '#7C3AED'],
     ['Comedy', '#D97706'], ['Crime', '#1D4ED8'], ['Drama', '#475569'],
-    ['Fantasy', '#9333EA'], ['Historical / Period', '#A16207'], ['Horror', '#7F1D1D'],
+    ['Fantasy', '#9333EA'], ['History', '#A16207'], ['Horror', '#7F1D1D'],
     ['Musical', '#DB2777'], ['Mystery', '#0891B2'], ['Romance', '#C13F68'],
-    ['Science Fiction (Sci-Fi)', '#2563EB'], ['Thriller', '#0F766E'],
+    ['Sci-Fi', '#2563EB'], ['Thriller', '#0F766E'],
     ['War', '#57534E'], ['Western', '#B45309']
   ];
 
@@ -25,9 +25,11 @@
         'Hài': 'Comedy',
         'Kinh dị': 'Horror',
         'Hoạt hình': 'Animation',
-        'Viễn tưởng': 'Science Fiction (Sci-Fi)',
+        'Viễn tưởng': 'Sci-Fi',
         'Tâm lý': 'Drama',
         'Phiêu lưu': 'Adventure',
+        'Historical / Period': 'History',
+        'Science Fiction (Sci-Fi)': 'Sci-Fi',
         'Khác': ''
       };
       var changed = false;
