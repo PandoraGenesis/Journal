@@ -4,8 +4,8 @@
 
 # English Journal
 
-**Nhật ký học tiếng Anh: luyện thi IELTS, từ vựng và phim**  
-*A study journal for English learners: IELTS practice, vocabulary and movies*
+**Một nhật ký học tiếng Anh trực tiếp trên trình duyệt**<br>
+*A browser-based study journal for English learners*
 
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)
@@ -15,73 +15,105 @@
 
 **[Mở ứng dụng / Open the app](https://pandoragenesis.github.io/Journal/)**
 
-[Tiếng Việt](#tieng-viet) • [English](#english)
+[Tiếng Việt](#tiếng-viet) • [English](#english)
 
 </div>
 
 ---
 
-<a id="tieng-viet"></a>
+<a id="tiếng-viet"></a>
 
 ## Tiếng Việt
 
-### Giới thiệu
+English Journal là ứng dụng web tĩnh dùng để theo dõi và quản lý quá trình học tiếng Anh. Giao diện có ba mục chính:
 
-English Journal là một trang web tĩnh để ghi lại quá trình học tiếng Anh của bạn. Ứng dụng chia thành ba mục chính: **IELTS** để theo dõi điểm luyện thi, **Vocabulary** để quản lý từ vựng theo bảng, và **Movies** để lưu lại các bộ phim đã xem. Ứng dụng dùng được ngay mà không cần tài khoản. Nếu muốn dùng trên nhiều thiết bị, bạn có thể đăng nhập Google để đồng bộ dữ liệu.
+1. **IELTS** — ghi điểm luyện thi, theo dõi mục tiêu và xem thống kê.
+2. **Vocabulary** — quản lý từ vựng, tạo bảng, nhập dữ liệu và ôn tập ngắt quãng.
+3. **Movies** — lưu phim đã xem, thể loại, ngày xem và đánh giá.
 
-### Ba mục chính
+Ứng dụng không yêu cầu tài khoản. Dữ liệu được lưu trong trình duyệt; đăng nhập Google là tùy chọn để đồng bộ qua Firebase.
 
-#### IELTS
+### IELTS
 
-Bạn nhập điểm của từng bài làm, ứng dụng sẽ quy đổi band, tính trung bình và vẽ biểu đồ so với mục tiêu của từng kỹ năng.
+- Ghi, sửa, xóa và tìm kiếm các bài làm.
+- Theo dõi band theo kỹ năng cùng biểu đồ tiến độ và trung bình từng mục.
+- Tùy chỉnh band hiện tại, band mục tiêu hoặc đặt lại mặc định.
+- Sử dụng các tab luyện tập: Cambridge, VOL, YouPass Collect, Simulation Test, Actual Test, Mock Test, Practice C và Others.
+- VOL hỗ trợ riêng Paper và Online. YouPass Collect tách Listening và Reading.
+- Writing hỗ trợ Task 1, Task 2 và Full Test.
+- Speaking hỗ trợ các dạng Practice và Test.
+- Others hỗ trợ ghi bài Listening/Reading bằng số câu đúng hoặc điểm Writing/Speaking.
+- Các ô bài làm có thể thêm/xóa, kèm ngày làm và ghi chú.
+- Các tab không còn dùng có thể ẩn và khôi phục lại trong giao diện.
 
-| Tab | Nội dung ghi nhận |
-| --- | --- |
-| Cambridge | Cả bốn kỹ năng |
-| VOL | Listening và Reading, tách riêng Paper và Online |
-| YouPass Collect | Listening và Reading, mỗi kỹ năng một danh sách riêng |
-| Simulation Test | Listening và Reading |
-| Actual Test | Listening và Reading |
-| Mock Test | Listening và Reading |
-| Practice C | Listening và Reading |
-| Others | Bài Listening và Reading lẻ (số câu đúng trên tổng số câu), cùng với Writing và Speaking |
+Với Listening và Reading, nhập số câu đúng trên 40 để quy đổi band. Với Writing và Speaking, nhập điểm của từng tiêu chí để tính điểm bài làm. Overall và các kết quả trung bình được làm tròn theo quy tắc hiển thị trong ứng dụng.
 
-- Trong mỗi bài, bạn có thể ghi ngày làm và ghi chú. Các ô bài làm có thể thêm hoặc xóa tùy ý.
-- Thanh tìm kiếm phía trên các tab giúp tìm nhanh bài hoặc tựa đề.
-- **Quy đổi và tính band.** Với Listening và Reading, bạn chỉ cần nhập số câu đúng trên 40. Với Writing và Speaking, bạn nhập điểm từng tiêu chí (TA, CC, LR, GR cho Writing và FC, LR, PR, GR cho Speaking). Band của một bài Writing hoặc Speaking được làm tròn xuống mức 0.5 gần nhất. Overall được làm tròn lên mức 0.5 gần nhất.
-- **Theo dõi tiến độ.** Đầu trang hiển thị band hiện tại và band mục tiêu do bạn tự đặt, số bài đã làm theo từng kỹ năng, điểm trung bình của các mục và biểu đồ đường bay điểm số.
-- **Tùy chỉnh mục tiêu.** Nút **Tùy chỉnh mục tiêu** cho phép đổi band hiện tại và band mục tiêu của từng kỹ năng, hoặc đặt lại mặc định.
+### Vocabulary
 
-#### Vocabulary
+- Thanh mục con dạng bảng tính với các mục mặc định như Speaking, SAT, IELTS, Reading, Writing, V-ACT, Đọc-hiểu, Phrasal verb, Preposition, Collocation và Idiom.
+- Có thể thêm/xóa/đổi tên/đổi màu/sắp xếp mục con, tạo nhiều bảng và đặt tên từng bảng.
+- Mỗi bảng có tối đa 15 cột: ID, Vocabulary, Phonetic, Part of Speech, Meaning, Definition, Synonym, Antonym, Example, Word, Revision, Check, Process, Complete và Bar, cùng nút xóa dòng.
+- Phần của ID có thể gộp ở các dòng liền nhau.
+- Kéo mép tiêu đề để đổi độ rộng cột, nhấp đúp để vừa nội dung, hoặc dùng nút đặt lại độ rộng.
+- Chọn ẩn/hiện từng cột và thu gọn/mở rộng từng bảng.
+- Tra nghĩa, IPA, từ đồng nghĩa và trái nghĩa tự động. Hỗ trợ tra hàng loạt cho một bảng.
+- Nguồn tra từ gồm Free Dictionary API, Wiktionary và Datamuse.
 
-Mỗi mục con (ví dụ SAT, IELTS, Reading, Phrasal verb, Idiom) chứa được nhiều bảng từ vựng.
+#### Nhập dữ liệu
 
-- **Thanh mục con.** Thêm, xóa, đổi tên, đổi màu và sắp xếp lại các mục. Các tab tự co lại và chia đều để luôn nằm trên một hàng, kể cả khi bạn thêm nhiều mục. Mỗi mục có thể tạo nhiều bảng và đặt tựa đề riêng cho từng bảng.
-- **Cột chuẩn.** ID, Vocabulary, Phonetic, Part of Speech, Meaning, Definition, Synonym, Antonym, Example, Word, Revision, Check, Process, Complete và Bar. Bạn có thể ẩn hoặc hiện từng cột.
-- **Tự động điền.** Phonetic (IPA), Definition, Synonym và Antonym được tra tự động từ [Free Dictionary API](https://dictionaryapi.dev/) và [Datamuse](https://www.datamuse.com/api/). Bạn có thể tra hàng loạt cho nhiều từ cùng lúc.
-- **Theo dõi ôn tập.** Cột Process có 10 ô tick, cột Complete tính phần trăm hoàn thành và cột Bar đổi màu theo mức độ (dưới 40% đỏ, 40 đến 80% vàng, trên 80% xanh lá).
-- **Nhập dữ liệu.** Nhập từ file `.csv`, `.tsv`, `.txt`, `.xlsx` hoặc từ link Google Sheet, thêm vào cuối bảng hoặc thay thế dữ liệu hiện có.
-- **Độ rộng cột thủ công.** Kéo mép phải của tiêu đề cột để đổi độ rộng, nhấp đúp vào mép đó để cột tự vừa với nội dung dài nhất, hoặc dùng nút **Reset cột** để đưa tất cả về mặc định. Bảng giữ đúng độ rộng bạn đã đặt, không tự giãn theo nội dung.
-- **Gộp ô ID.** Có chế độ gộp nhiều dòng liền nhau dưới cùng một ID.
-- **Ôn tập.** Nút **Ôn tập** trên mỗi bảng mở màn hình ôn với hai chế độ: **Flashcard** (từ → nghĩa hoặc nghĩa → từ, bấm Space để lật, phím 1/2/3 để chấm Quên/Nhớ/Dễ) và **Quiz trắc nghiệm** (đoán nghĩa, đoán từ từ định nghĩa, điền từ vào câu ví dụ; đáp án sai lấy từ các từ khác trong bảng). Có thể lọc theo từ đến hạn, chưa hoàn thành hoặc tất cả, giới hạn số thẻ và xáo trộn.
-- **Lịch ôn theo ngày.** Mỗi từ có ngày ôn kế tiếp (lặp lại ngắt quãng): Nhớ ôn lại sau 1, 3 ngày rồi dài dần; Dễ nhảy xa hơn; Quên ôn lại ngay. Nút **Ôn hôm nay (N)** gom các từ đến hạn của tất cả mục. Kết quả tự cộng ô **Process** (Nhớ +1, Dễ +2) nên cột Complete và Bar cập nhật theo. Lịch ôn được lưu cùng dữ liệu bảng, nằm trong sao lưu và đồng bộ.
-- **Thu gọn bảng.** Nút ▾ cạnh tựa đề thu gọn bảng chỉ còn dòng tựa đề, bấm ▸ để mở lại. Trạng thái được lưu.
+Mỗi mục con có thể nhập dữ liệu từ:
 
-#### Movies
+- File `.csv`
+- File `.tsv`
+- File `.txt`
+- File `.xlsx`
+- Link Google Sheet công khai
 
-Mỗi bộ phim là một thẻ gồm số thứ tự, ảnh, tên phim, ngày xem (ngày, tháng, năm) và đánh giá 5 sao. Bạn có thể thêm hoặc xóa phim và tìm phim theo tên. Ảnh được thu nhỏ khi tải lên để dữ liệu đồng bộ không vượt giới hạn.
+Khi đọc file, ứng dụng hiển thị bản xem trước và cho phép đưa dữ liệu vào bảng hiện có, thay thế bảng hoặc tạo các bảng mới.
 
-### Tính năng chung
+#### Ôn tập
 
-**Sao lưu và khôi phục.** Nút **Sao lưu** tải toàn bộ dữ liệu (IELTS, Vocabulary và Movies) về máy dưới dạng file JSON. Nút **Khôi phục** nạp lại file đó và ghi đè dữ liệu đang có trên trình duyệt.
+Nút **Ôn tập** trên mỗi bảng cung cấp Flashcard và Quiz trắc nghiệm.
 
-**Đồng bộ giữa các thiết bị.** Sau khi đăng nhập Google, dữ liệu được đồng bộ tự động qua Firestore. Khi dữ liệu trên máy và trên tài khoản khác nhau mà ứng dụng không tự quyết định được, bạn sẽ được chọn bản muốn giữ, và bản còn lại được tải về máy làm bản sao lưu.
+- Flashcard có hai hướng: từ → nghĩa và nghĩa → từ.
+- Quiz hỗ trợ đoán nghĩa, đoán từ và điền từ vào câu ví dụ.
+- Có thể lọc từ đến hạn, chưa hoàn thành hoặc tất cả.
+- Hỗ trợ giới hạn số thẻ và xáo trộn.
+- Thời gian ôn dùng lịch ngắt quãng: **Quên** ôn lại ngay, **Nhớ** tăng khoảng cách 1, 3 ngày và tiếp tục, **Dễ** tăng khoảng cách dài hơn.
+- Kết quả Nhớ thêm 1 ô Process; Dễ thêm 2 ô. Cột Complete và Bar cập nhật theo phần trăm đã hoàn thành.
+- Màn hình kết quả hiển thị số thẻ đến hạn hôm nay và ngày mai.
 
-**Cài đặt như ứng dụng.** Đây là một PWA, có thể thêm vào màn hình chính của điện thoại hoặc cài trên máy tính. Phần giao diện được lưu cache nên vẫn mở được khi mất mạng. Các tính năng tra từ và nhập từ Google Sheet cần có kết nối mạng.
+### Movies
 
-### Chạy trên máy
+- Thêm/xóa phim, thu gọn thẻ hoặc đổi tên.
+- Nhập tên, thể loại, ngày xem và đánh giá 1–5 sao.
+- Chọn ảnh từ máy; ảnh được cắt 16:9 và nén trước khi lưu.
+- Tìm theo tên, số thứ tự, thể loại, ngày hoặc mức sao.
+- Bảng tổng hợp cho biết số phim theo từng thể loại.
+- Hỗ trợ 16 thể loại: Action, Adventure, Animation, Comedy, Crime, Drama, Fantasy, History, Horror, Musical, Mystery, Romance, Sci-Fi, Thriller, War và Western.
 
-Dự án không cần bước build và không cần cài dependency.
+### Sao lưu, khôi phục và đồng bộ
+
+- **Sao lưu** tải toàn bộ dữ liệu được lưu bằng khóa `ielts-tracker-*` thành file JSON.
+- **Khôi phục** nạp file JSON và ghi đè dữ liệu trong trình duyệt hiện tại.
+- **Đăng nhập Google** kích hoạt đồng bộ dữ liệu qua Firestore.
+- Khi dữ liệu trên máy và tài khoản khác nhau, ứng dụng yêu cầu chọn bản cần giữ.
+- Bản không được chọn được tự động tải về máy dưới dạng file sao lưu.
+- Đồng bộ tự chạy khi dữ liệu thay đổi và có thể gọi đồng bộ thủ công trong hộp tài khoản.
+
+Dữ liệu chưa đăng nhập nằm trong `localStorage`. Xóa dữ liệu trình duyệt có thể làm mất dữ liệu nếu chưa có bản sao lưu.
+
+### Cài đặt và chạy offline
+
+Dự án là PWA:
+
+- Có thể cài trên màn hình chính hoặc máy tính.
+- File giao diện và tài nguyên cục bộ được cache để mở ứng dụng offline.
+- Tra từ, tải Google Sheet và đồng bộ Firebase cần kết nối mạng.
+
+## Chạy trên máy
+
+Không cần build hoặc cài dependency:
 
 ```bash
 git clone https://github.com/PandoraGenesis/Journal.git
@@ -89,33 +121,48 @@ cd Journal
 python -m http.server 8000
 ```
 
-Sau đó mở `http://localhost:8000`. Bạn cũng có thể mở trực tiếp file `index.html`, nhưng khi đó không đăng nhập Google được và các tính năng PWA không hoạt động.
+Mở `http://localhost:8000`. Nếu mở trực tiếp `index.html`, đăng nhập Google và PWA có thể không hoạt động do giới hạn của trình duyệt.
 
-### Dùng Firebase của riêng bạn
+## Cấu hình Firebase cho fork
 
-Nếu bạn fork dự án, hãy tạo một Firebase project riêng:
-
-1. Bật đăng nhập Google trong mục Authentication và tạo một Firestore database.
-2. Thay giá trị của `FIREBASE_CONFIG` trong file `app.js`.
-3. Thêm tên miền của trang vào danh sách Authorized domains.
-4. Đặt Firestore Rules để mỗi người chỉ đọc và ghi được dữ liệu của chính mình:
+1. Tạo Firebase project.
+2. Bật Google Sign-In trong Authentication.
+3. Tạo Firestore database.
+4. Thay `FIREBASE_CONFIG` trong `app.js`.
+5. Thêm tên miền GitHub Pages vào danh sách Authorized domains.
+6. Đặt Firestore Rules chỉ cho phép người dùng truy cập tài liệu của chính họ:
 
 ```text
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read, write: if request.auth != null
+                         && request.auth.uid == userId;
     }
   }
 }
 ```
 
-### Lưu ý về dữ liệu
+## Cấu trúc thư mục
 
-Khi chưa đăng nhập, dữ liệu chỉ nằm trong `localStorage` của trình duyệt đang dùng và sẽ mất nếu bạn xóa dữ liệu trình duyệt. Bạn nên sao lưu định kỳ.
+```text
+Journal/
+├── index.html       # Cấu trúc trang
+├── style.css        # Giao diện và responsive
+├── app.js           # IELTS, mục tiêu, sao lưu, Firebase và đồng bộ
+├── sections.js      # Chuyển mục IELTS / Vocabulary / Movies
+├── vocab.js         # Bảng từ vựng, nhập dữ liệu và ôn tập
+├── movies.js        # Nhật ký phim
+├── sw.js            # Service worker và cache offline
+├── manifest.json    # Thông tin PWA
+├── logo.png
+├── .gitignore
+├── LICENSE
+└── README.md
+```
 
-Các khóa lưu dữ liệu có tiền tố `ielts-tracker-` là tên cũ của dự án. Hãy giữ nguyên tiền tố này, vì đổi đi sẽ làm mất dữ liệu đã lưu và khiến các bản sao lưu cũ không khôi phục được.
+Khi thay đổi `index.html`, `style.css`, `app.js`, `sections.js`, `vocab.js`, `movies.js` hoặc `logo.png`, tăng phiên bản `CACHE_NAME` trong `sw.js` để người dùng nhận bản cập nhật.
 
 ---
 
@@ -123,63 +170,79 @@ Các khóa lưu dữ liệu có tiền tố `ielts-tracker-` là tên cũ của 
 
 ## English
 
-### Overview
+English Journal is a static web app for tracking and managing an English-learning routine. It has three main sections:
 
-English Journal is a static web app for keeping a record of your English learning. It has three main sections: **IELTS** for tracking practice scores, **Vocabulary** for managing word tables, and **Movies** for logging the films you have watched. No account is required. Signing in with Google is optional and syncs your data across devices. The interface is in Vietnamese.
+1. **IELTS** — record practice scores, goals and progress.
+2. **Vocabulary** — manage word tables, import data and use spaced repetition.
+3. **Movies** — log watched films, genres, dates and ratings.
 
-### The three sections
+No account is required. Data is stored in the browser, while optional Google sign-in enables Firestore synchronization.
 
-#### IELTS
+### IELTS
 
-You enter the score of each attempt, and the app converts it to a band, calculates averages and charts the results against your target for each skill.
+- Add, edit, delete and search practice attempts.
+- Track band scores, targets, category averages and score charts.
+- Customize or reset the current and target band for each skill.
+- Use Cambridge, VOL, YouPass Collect, Simulation Test, Actual Test, Mock Test, Practice C and Others tabs.
+- VOL separates Paper and Online formats; YouPass Collect separates Listening and Reading.
+- Writing includes Task 1, Task 2 and Full Test.
+- Speaking includes practice and test formats.
+- Others includes individual Listening/Reading exercises and Writing/Speaking scores.
+- Attempts can include dates and notes.
+- Unused main tabs can be hidden and restored.
 
-| Tab | What you record |
-| --- | --- |
-| Cambridge | All four skills |
-| VOL | Listening and Reading, with separate Paper and Online sets |
-| YouPass Collect | Listening and Reading, each with its own list |
-| Simulation Test | Listening and Reading |
-| Actual Test | Listening and Reading |
-| Mock Test | Listening and Reading |
-| Practice C | Listening and Reading |
-| Others | Individual Listening and Reading exercises (correct answers out of total), plus Writing and Speaking |
+Listening and Reading scores use the number of correct answers out of 40. Writing and Speaking use component criteria for band calculation.
 
-- Each attempt can have a date and a note, and you can add or remove attempts as needed.
-- A search bar above the tabs finds tests and titles quickly.
-- **Band conversion.** For Listening and Reading, enter the number of correct answers out of 40. For Writing and Speaking, enter a score for each criterion (TA, CC, LR, GR for Writing and FC, LR, PR, GR for Speaking). The band of a Writing or Speaking attempt is rounded down to the nearest 0.5. Overall scores are rounded up to the nearest 0.5.
-- **Progress tracking.** The top of the page shows the current and target bands you set, the number of attempts per skill, section averages and score trend charts.
-- **Custom goals.** The **Tùy chỉnh mục tiêu** button changes the current and target band of each skill, or resets them to the defaults.
+### Vocabulary
 
-#### Vocabulary
+- Sheet-like sub-section tabs for Speaking, SAT, IELTS, Reading, Writing, V-ACT, Đọc-hiểu, Phrasal verb, Preposition, Collocation and Idiom.
+- Sub-sections can be added, renamed, recolored, reordered and deleted.
+- Each sub-section can contain multiple tables with individual titles.
+- Tables support 15 standard columns plus a delete-row action.
+- Consecutive rows can share a merged ID.
+- Columns can be resized, auto-fitted, hidden or reset.
+- Tables can be collapsed and expanded.
+- IPA, definition, synonym and antonym fields can be looked up automatically, one word or one table at a time.
 
-Each sub-section (for example SAT, IELTS, Reading, Phrasal verb, Idiom) can hold several vocabulary tables.
+#### Import
 
-- **Sub-section bar.** Add, delete, rename, recolor and reorder sub-sections. The tabs shrink and spread evenly so they always stay on one row, even as you add more. Each sub-section can have several tables, each with its own title.
-- **Standard columns.** ID, Vocabulary, Phonetic, Part of Speech, Meaning, Definition, Synonym, Antonym, Example, Word, Revision, Check, Process, Complete and Bar. Each column can be hidden or shown.
-- **Auto-fill.** Phonetic (IPA), Definition, Synonym and Antonym are looked up automatically from the [Free Dictionary API](https://dictionaryapi.dev/) and [Datamuse](https://www.datamuse.com/api/). You can look up many words in one batch.
-- **Revision tracking.** The Process column has 10 checkboxes, Complete shows the completion percentage, and Bar changes color by level (red under 40%, yellow from 40 to 80%, green above 80%).
-- **Import.** Import from `.csv`, `.tsv`, `.txt`, `.xlsx` files or a Google Sheet link, appending to the table or replacing its data.
-- **Manual column widths.** Drag the right edge of a column header to resize it, double-click the edge to fit the column to its longest content, or use **Reset cột** to reset them all to the defaults. The table keeps exactly the widths you set and does not stretch to fit its content.
-- **ID merging.** Consecutive rows can be merged under a single ID.
-- **Review.** The **Ôn tập** button on each table opens a review screen with two modes: **Flashcard** (word → meaning or meaning → word; Space to reveal, keys 1/2/3 to grade Forgot/Good/Easy) and **Multiple-choice quiz** (guess the meaning, guess the word from its definition, fill the blank in the example sentence; wrong options come from other words in the table). You can filter by due, incomplete or all words, limit the number of cards and shuffle.
-- **Daily schedule.** Each word has a next review date (spaced repetition): Good comes back after 1, then 3 days and so on; Easy jumps further; Forgot comes back right away. **Ôn hôm nay (N)** gathers the due words from all sub-sections. Results add Process ticks automatically (Good +1, Easy +2), so Complete and Bar update too. The schedule is stored with the table data, so it is included in backups and sync.
-- **Collapse tables.** The ▾ button next to the title folds a table down to its title row, and ▸ opens it again. The state is saved.
+Vocabulary data can be imported from CSV, TSV, TXT, XLSX or a public Google Sheet link. The app previews the parsed rows before adding them to an existing table, replacing a table or creating new tables.
 
-#### Movies
+#### Review
 
-Each film is a card with a running number, an image, the title, the date watched (day, month, year) and a 5-star rating. You can add or delete films and search by title. Images are downsized on upload so that synced data stays within size limits.
+Each table has a **Ôn tập** review screen with Flashcard and Multiple-choice quiz modes.
 
-### Shared features
+- Flashcard supports word → meaning and meaning → word.
+- Quiz supports meaning, word and example-sentence questions.
+- Filters include due, incomplete and all words.
+- Review count and shuffle options are available.
+- Spaced repetition schedules Forgot cards for immediate review, Good cards after 1, 3 and longer intervals, and Easy cards with longer intervals.
+- Good adds one Process tick; Easy adds two.
+- Complete and Bar update from the Process progress.
 
-**Backup and restore.** **Sao lưu** downloads all your data (IELTS, Vocabulary and Movies) as a JSON file. **Khôi phục** loads that file and overwrites the data in the current browser.
+### Movies
 
-**Cross-device sync.** After Google sign-in, data syncs automatically through Firestore. When the local and account copies differ and the app cannot decide safely, you choose which one to keep, and the other is downloaded as a backup.
+- Add, delete and collapse movie cards.
+- Record title, genre, watch date and a 1–5 star rating.
+- Upload and compress images before saving.
+- Search by title, position, genre, date or rating.
+- Summary cards show movie counts by genre.
 
-**Installable app.** The project is a PWA that can be added to a phone home screen or installed on a computer. The interface is cached, so it still opens offline. Word lookups and Google Sheet import need an internet connection.
+### Backup, restore and sync
+
+- **Sao lưu** exports all `ielts-tracker-*` browser data as JSON.
+- **Khôi phục** imports JSON and overwrites the current browser data.
+- Google sign-in enables automatic Firestore synchronization.
+- If local and account data differ, the app asks which copy to keep.
+- The discarded copy is downloaded as a backup file first.
+
+Without sign-in, data stays in `localStorage` and can be lost if browser data is cleared.
+
+### PWA and offline use
+
+The app can be installed on a phone or computer. Core interface files are cached for offline use. Dictionary lookups, Google Sheets and Firebase synchronization require an internet connection.
 
 ### Run locally
-
-There is no build step and there are no dependencies to install.
 
 ```bash
 git clone https://github.com/PandoraGenesis/Journal.git
@@ -187,42 +250,44 @@ cd Journal
 python -m http.server 8000
 ```
 
-Then open `http://localhost:8000`. Opening `index.html` directly also works, but Google sign-in and PWA features will be unavailable.
+Open `http://localhost:8000`. Opening `index.html` directly may disable sign-in and PWA behavior.
 
-### Use your own Firebase project
+### Firebase setup for forks
 
-If you fork this repository, create your own Firebase project, enable Google sign-in, create a Firestore database, replace `FIREBASE_CONFIG` in `app.js`, add your domain to the Authorized domains list, and apply the Firestore Rules shown in the Vietnamese section above.
+Create a Firebase project, enable Google Sign-In, create Firestore, replace `FIREBASE_CONFIG` in `app.js`, add the deployment domain to Authorized domains and apply user-scoped Firestore Rules:
 
-### Data note
+```text
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId} {
+      allow read, write: if request.auth != null
+                         && request.auth.uid == userId;
+    }
+  }
+}
+```
 
-Without signing in, data stays in the `localStorage` of the current browser and is lost if browser data is cleared. Back it up regularly.
-
-Storage keys prefixed with `ielts-tracker-` use the project's former name. Keep the prefix as it is: changing it would orphan existing data and make old backups unrestorable.
-
----
-
-## Cấu trúc thư mục / Project structure
+## Project structure
 
 ```text
 Journal/
-├── index.html       # Markup
-├── style.css        # Styles
-├── app.js           # IELTS logic, storage, backup and sync
-├── sections.js      # Switching between IELTS, Vocabulary and Movies
-├── vocab.js         # Vocabulary section
-├── movies.js        # Movies section
-├── sw.js            # Service worker (offline cache)
-├── manifest.json    # PWA manifest
+├── index.html
+├── style.css
+├── app.js
+├── sections.js
+├── vocab.js
+├── movies.js
+├── sw.js
+├── manifest.json
 ├── logo.png
 ├── .gitignore
 ├── LICENSE
 └── README.md
 ```
 
-Khi sửa `index.html`, `style.css`, `app.js`, `sections.js`, `vocab.js`, `movies.js` hoặc `logo.png`, hãy tăng số phiên bản của `CACHE_NAME` trong `sw.js` để người dùng nhận được bản mới.
+When changing `index.html`, `style.css`, `app.js`, `sections.js`, `vocab.js`, `movies.js` or `logo.png`, bump `CACHE_NAME` in `sw.js` so deployed users receive the update.
 
-When you change `index.html`, `style.css`, `app.js`, `sections.js`, `vocab.js`, `movies.js` or `logo.png`, bump the `CACHE_NAME` version in `sw.js` so that users receive the update.
-
-## Giấy phép / License
+## License
 
 [MIT License](LICENSE)
