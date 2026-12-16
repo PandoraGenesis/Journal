@@ -118,10 +118,7 @@
   }
 
   function render() {
-    var html = '<div class="mv-summary">' + summaryHtml() + '</div>'
-      + '<div class="mv-toolbar">'
-      + '<span class="mv-count">' + movies.length + ' phim</span>'
-      + '</div>';
+    var html = '<div class="mv-summary">' + summaryHtml() + '</div>';
 
     if (!movies.length) {
       html += '<div class="card section-empty"><div class="section-empty-title">Chưa có phim nào</div>'
