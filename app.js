@@ -2314,6 +2314,15 @@ const SKILLS = [
       { id: 'practicec', label: 'Practice C' },
       { id: 'others', label: 'Others' },
     ];
+    function publishIeltsCategories() {
+      const categories = ALL_MAIN_TABS
+        .filter((tab) => tab.id !== 'others' && hiddenTabs.indexOf(tab.id) === -1)
+        .map((tab) => ({ id: tab.id, name: tab.label }));
+      if (window.__ielts) {
+        window.__ielts.ieltsCategories = categories;
+        window.dispatchEvent(new CustomEvent('ielts-categories-changed', { detail: categories }));
+      }
+    }
     const HIDDEN_TABS_STORAGE_KEY = 'ielts-tracker-hidden-tabs';
     let hiddenTabs = [];
     try { hiddenTabs = JSON.parse(localStorage.getItem(HIDDEN_TABS_STORAGE_KEY) || '[]'); } catch (e) { hiddenTabs = []; }
@@ -2323,7 +2332,8 @@ const SKILLS = [
     let restoreListOpen = false;
 
     function renderMainTabs() {
-      const visibleTabs = ALL_MAIN_TABS;
+      const visibleTabs = ALL_MAIN_TABS.filter((tab) => hiddenTabs.indexOf(tab.id) === -1);
+      publishIeltsCategories();
       if (visibleTabs.length && visibleTabs.map((tb) => tb.id).indexOf(String(mainTab)) === -1) {
         const fallback = visibleTabs[0].id;
         mainTab = CATEGORY_TABS.indexOf(fallback) !== -1 ? fallback : parseInt(fallback, 10);

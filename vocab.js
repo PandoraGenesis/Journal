@@ -28,8 +28,8 @@
     { id: 'idiom',        name: 'Idiom',        color: '#06B6D4' }
   ];
 
-  var IELTS_CATEGORIES = [
-    { id: 'cambridge', name: 'Cambridge' },
+  var FALLBACK_IELTS_CATEGORIES = [
+    { id: 'cam', name: 'Cambridge' },
     { id: 'vol', name: 'VOL' },
     { id: 'youpass', name: 'YouPass Collect' },
     { id: 'simtest', name: 'Simulation Test' },
@@ -37,6 +37,34 @@
     { id: 'mock', name: 'Mock Test' },
     { id: 'practicec', name: 'Practice C' }
   ];
+
+  function getIeltsCategories() {
+    if (window.__ielts && Array.isArray(window.__ielts.ieltsCategories) && window.__ielts.ieltsCategories.length) {
+      return window.__ielts.ieltsCategories.filter(function (category) {
+        return category && typeof category.id === 'string' && typeof category.name === 'string' && category.id !== 'others';
+      }).map(function (category) {
+        return { id: category.id, name: category.name };
+      });
+    }
+    return FALLBACK_IELTS_CATEGORIES.map(function (category) {
+      return { id: category.id, name: category.name };
+    });
+  }
+
+  function normalizeLegacyIeltsCategory(id) {
+    var legacy = {
+      cambridge: 'cam',
+      vol: 'vol',
+      youpass: 'youpass',
+      simtest: 'simtest',
+      actual: 'actual',
+      mock: 'mock',
+      practicec: 'practicec'
+    };
+    return legacy[id] || id || '';
+  }
+
+  var IELTS_CATEGORIES = getIeltsCategories();
   var IELTS_CATEGORY_KEY = 'journal-vocab-ielts-category';
 
   var COLOR_PALETTE = [
@@ -238,7 +266,10 @@
     if (t.id === 'ielts') {
       var validCategories = IELTS_CATEGORIES.map(function (category) { return category.id; });
       tables.forEach(function (table) {
-        if (validCategories.indexOf(table.ieltsCategory) === -1) table.ieltsCategory = 'cambridge';
+        var categoryId = normalizeLegacyIeltsCategory(table.ieltsCategory);
+        table.ieltsCategory = validCategories.indexOf(categoryId) !== -1
+          ? categoryId
+          : (IELTS_CATEGORIES[0] ? IELTS_CATEGORIES[0].id : '');
       });
     }
     return {
@@ -301,9 +332,10 @@
   function loadActiveIeltsCategory() {
     try {
       var saved = localStorage.getItem(IELTS_CATEGORY_KEY);
-      if (IELTS_CATEGORIES.some(function (category) { return category.id === saved; })) return saved;
+      var normalized = normalizeLegacyIeltsCategory(saved);
+      if (IELTS_CATEGORIES.some(function (category) { return category.id === normalized; })) return normalized;
     } catch (e) { /* bỏ qua */ }
-    return 'cambridge';
+    return IELTS_CATEGORIES[0] ? IELTS_CATEGORIES[0].id : '';
   }
 
   function saveActiveIeltsCategory(id) {
@@ -3184,6 +3216,17 @@
       importModal = null;
       render();
     }
+  });
+
+  window.addEventListener('ielts-categories-changed', function () {
+    IELTS_CATEGORIES = getIeltsCategories();
+    var activeValid = IELTS_CATEGORIES.some(function (category) {
+      return category.id === activeIeltsCategory;
+    });
+    if (!activeValid) {
+      saveActiveIeltsCategory(IELTS_CATEGORIES[0] ? IELTS_CATEGORIES[0].id : '');
+    }
+    render();
   });
 
   render();
