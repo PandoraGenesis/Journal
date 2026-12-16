@@ -2953,6 +2953,23 @@
   padding: 2px 8px;
 }
 
+.vocab-ielts-categories {
+  margin-top: 14px;
+  padding: 12px;
+  overflow-x: auto;
+}
+
+.vocab-ielts-category-tabs {
+  min-width: max-content;
+  margin: 0;
+}
+
+.vocab-ielts-category.active {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
 .vocab-panel-empty {
   padding: 36px 20px;
   margin-top: 14px;
