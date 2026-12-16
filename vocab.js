@@ -3407,11 +3407,40 @@
       syncQueued = true;
       window.requestAnimationFrame(function () {
         syncQueued = false;
-        try { fitTabLabels(); } catch (e) { /* bỏ qua */ }
         syncTableWidths();
-        queueFitTabs();
+        if (!colResize) queueFitTabs();
       });
     }).observe(root, { childList: true, subtree: true });
+  }
+
+  function getColumnMinWidth(col) {
+    return col === 'action' ? 40 : (col === 'id' ? 56 : 70);
+  }
+
+  function applyResizingFrame() {
+    if (!colResize) return;
+    colResize.rafId = 0;
+    if (!colResize.moved) {
+      if (Math.abs(colResize.lastClientX - colResize.startX) < 3) return; /* chỉ nhấp, chưa kéo: giữ nguyên */
+      colResize.moved = true;
+      colResize.table.classList.add('is-resizing-columns');
+      document.body.classList.add('vocab-is-resizing-columns');
+    }
+    var width = Math.round(
+      Math.max(colResize.minWidth, colResize.startWidth + (colResize.lastClientX - colResize.startX) / colResize.scale)
+    );
+    colResize.currentWidth = width;
+    var cells = colResize.table.querySelectorAll('[data-vb-col="' + colResize.col + '"]');
+    for (var i = 0; i < cells.length; i++) {
+      cells[i].style.width = width + 'px';
+      cells[i].style.minWidth = width + 'px';
+      cells[i].style.maxWidth = 'none';
+    }
+    if (colResize.col === 'id') {
+      colResize.table.style.setProperty('--vocab-id-width', width + 'px');
+    }
+    syncTableWidths();
+    autoResizeAllCellTextareas(colResize.table);
   }
 
   root.addEventListener('pointerdown', function (ev) {
@@ -3428,55 +3457,52 @@
     var downIdx = findTableIndex(downTab, tid);
     var frozen = false;
     if (downIdx !== -1) frozen = freezeColumnWidths(table, downTab.tables[downIdx]);
+    var scale = zoomScale(th); /* body có zoom: 1.5, chuột (px màn hình) phải chia cho hệ số này */
+    var startWidth = th.getBoundingClientRect().width / scale;
     colResize = {
       tid: tid,
       col: col,
       table: table,
       startX: ev.clientX,
-      scale: zoomScale(th),   /* body có zoom: 1.5, chuột (px màn hình) phải chia cho hệ số này */
-      startWidth: th.getBoundingClientRect().width / zoomScale(th),
+      lastClientX: ev.clientX,
+      scale: scale,
+      minWidth: getColumnMinWidth(col),
+      startWidth: startWidth,
+      currentWidth: Math.round(startWidth),
       moved: false,
-      frozen: frozen
+      frozen: frozen,
+      rafId: 0
     };
   });
 
   document.addEventListener('pointermove', function (ev) {
     if (!colResize) return;
     ev.preventDefault();
-    if (!colResize.moved) {
-      if (Math.abs(ev.clientX - colResize.startX) < 3) return; /* chỉ nhấp, chưa kéo: giữ nguyên */
-      colResize.moved = true;
-      colResize.table.classList.add('is-resizing-columns');
-      document.body.classList.add('vocab-is-resizing-columns');
+    colResize.lastClientX = ev.clientX;
+    if (!colResize.rafId) {
+      colResize.rafId = window.requestAnimationFrame(applyResizingFrame);
     }
-    var minWidth = colResize.col === 'action' ? 40 : (colResize.col === 'id' ? 56 : 70);
-    var width = Math.round(Math.max(minWidth, colResize.startWidth + (ev.clientX - colResize.startX) / colResize.scale));
-    var cells = colResize.table.querySelectorAll('[data-vb-col="' + colResize.col + '"]');
-    for (var i = 0; i < cells.length; i++) {
-      cells[i].style.width = width + 'px';
-      cells[i].style.minWidth = width + 'px';
-      cells[i].style.maxWidth = 'none';
-    }
-    if (colResize.col === 'id') {
-      colResize.table.style.setProperty('--vocab-id-width', width + 'px');
-    }
-    syncTableWidths();
-    autoResizeAllCellTextareas(colResize.table);
   });
 
-  document.addEventListener('pointerup', function () {
+  function finishColumnResize(commit) {
     if (!colResize) return;
+    if (colResize.rafId) {
+      window.cancelAnimationFrame(colResize.rafId);
+      colResize.rafId = 0;
+    }
+    if (commit && colResize.moved) {
+      applyResizingFrame();
+    }
     var tid = colResize.tid;
     var col = colResize.col;
     var table = colResize.table;
     var wasMoved = colResize.moved;
     var wasFrozen = colResize.frozen;
-    var th = table.querySelector('th[data-vb-col="' + col + '"]');
-    var width = th ? Math.round(th.getBoundingClientRect().width / zoomScale(th)) : 0;
+    var width = colResize.currentWidth;
     table.classList.remove('is-resizing-columns');
     document.body.classList.remove('vocab-is-resizing-columns');
     colResize = null;
-    if (!wasMoved && !wasFrozen) return;
+    if (!commit || (!wasMoved && !wasFrozen)) return;
     var tab = ensureActiveTab();
     var tableIdx = findTableIndex(tab, tid);
     if (tableIdx === -1) return;
@@ -3484,13 +3510,14 @@
     tbl.columnWidths = tbl.columnWidths || {};
     if (wasMoved && width) tbl.columnWidths[col] = width;
     saveState();
+  }
+
+  document.addEventListener('pointerup', function () {
+    finishColumnResize(true);
   });
 
   document.addEventListener('pointercancel', function () {
-    if (!colResize) return;
-    colResize.table.classList.remove('is-resizing-columns');
-    document.body.classList.remove('vocab-is-resizing-columns');
-    colResize = null;
+    finishColumnResize(false);
   });
 
   root.addEventListener('submit', function (ev) {
