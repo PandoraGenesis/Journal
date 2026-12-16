@@ -4055,6 +4055,14 @@
   -webkit-backface-visibility: hidden;
 }
 
+.vocab-rv-front {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
 .vocab-rv-back {
   transform: rotateX(180deg);
 }
@@ -4100,26 +4108,26 @@
 
 .vocab-rv-word {
   font-family: 'Fraunces', serif;
-  font-size: 28px;
+  font-size: 34px;
   font-weight: 700;
   line-height: 1.2;
 }
 
 .vocab-rv-meta {
   margin-top: 4px;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--ink-muted);
 }
 
 .vocab-rv-prompt-text {
-  font-size: 17px;
+  font-size: 21px;
   font-weight: 600;
   line-height: 1.5;
 }
 
 .vocab-rv-tap {
   margin-top: 14px;
-  font-size: 12px;
+  font-size: 15px;
   color: var(--ink-muted);
 }
 
