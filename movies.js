@@ -98,7 +98,7 @@
       + '<span class="mv-stt">' + (i + 1) + '</span>'
       + '<div class="mv-head-actions">'
       + '<button type="button" class="mv-collapse" data-mv="collapse" data-i="' + i + '" title="' + (m.collapsed ? 'Mở rộng phim' : 'Thu gọn phim') + '" aria-label="' + (m.collapsed ? 'Mở rộng phim' : 'Thu gọn phim') + '">' + (m.collapsed ? '▸' : '▾') + '</button>'
-      + (m.collapsed ? '' : '<button type="button" class="mv-del" data-mv="delete" data-i="' + i + '" title="Xóa phim này" aria-label="Xóa phim">✕</button>')
+      + '<button type="button" class="mv-del" data-mv="delete" data-i="' + i + '" title="Xóa phim này" aria-label="Xóa phim">✕</button>'
       + '</div>'
       + '</div>'
       + '<div class="mv-img" data-mv="pick-img" data-i="' + i + '" role="button" tabindex="0" title="Bấm để chọn ảnh">' + img

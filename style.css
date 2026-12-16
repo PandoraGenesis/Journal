@@ -2193,7 +2193,6 @@
   background: rgba(47, 93, 227, .09);
 }
 
-.mv-card.is-collapsed .mv-del,
 .mv-card.is-collapsed .mv-img-remove,
 .mv-card.is-collapsed .mv-genre,
 .mv-card.is-collapsed .mv-date,
@@ -4430,9 +4429,9 @@
 .mv-stat-label {
   margin-bottom: 10px;
   color: var(--ink-muted);
-  font-size: 12px;
+  font-size: 10px;
   font-weight: 700;
-  letter-spacing: 1px;
+  letter-spacing: 0.6px;
   text-transform: uppercase;
   text-align: center;
 }
