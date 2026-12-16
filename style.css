@@ -3054,6 +3054,17 @@
   margin-top: 14px;
 }
 
+.vocab-panel-empty .section-empty-text {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+@media (max-width: 700px) {
+  .vocab-panel-empty .section-empty-text {
+    white-space: normal;
+  }
+}
+
 .vocab-empty-actions {
   margin-top: 16px;
   display: flex;
