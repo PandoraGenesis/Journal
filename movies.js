@@ -191,8 +191,8 @@
       movies[i].collapsed = !movies[i].collapsed;
       save(); render();
     } else if (act === 'delete') {
-      var name = movies[i] && movies[i].title ? '“' + movies[i].title + '”' : 'phim số ' + (i + 1);
-      if (confirm('Xóa ' + name + '?')) { movies.splice(i, 1); save(); render(); }
+      if (!movies[i]) return;
+      movies.splice(i, 1); save(); render();
     } else if (act === 'remove-img') {
       ev.stopPropagation();
       movies[i].img = ''; save(); render();
