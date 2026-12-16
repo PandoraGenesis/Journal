@@ -4034,22 +4034,65 @@
 }
 
 .vocab-rv-card {
-  padding: 22px 16px;
-  border: 2px solid var(--border-strong, #B4C0D6);
-  border-radius: 14px;
-  background: var(--surface);
+  min-height: 140px;
+  perspective: 1000px;
   text-align: center;
   cursor: pointer;
   user-select: none;
   overflow-wrap: anywhere;
 }
 
+.vocab-rv-card-inner {
+  display: grid;
+  grid-template-areas: "face";
+  min-height: 140px;
+  transform-style: preserve-3d;
+  transition: transform .6s cubic-bezier(.2, .7, .2, 1);
+}
+
+.vocab-rv-card-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.vocab-rv-face {
+  grid-area: face;
+  min-width: 0;
+  padding: 22px 16px;
+  border: 2px solid var(--border-strong, #B4C0D6);
+  border-radius: 14px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.vocab-rv-face-front {
+  background: var(--surface);
+}
+
+.vocab-rv-face-back {
+  transform: rotateY(180deg);
+  background: var(--inset);
+  text-align: left;
+}
+
+.vocab-rv-face-back .vocab-rv-word,
+.vocab-rv-face-back .vocab-rv-meta {
+  text-align: center;
+}
+
+.vocab-rv-card:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
 .vocab-rv-card.is-static {
+  padding: 22px 16px;
+  border: 2px solid var(--border-strong, #B4C0D6);
+  border-radius: 14px;
+  background: var(--surface);
   cursor: default;
   user-select: text;
 }
 
-.vocab-rv-card.is-flipped,
 .vocab-rv-card.is-answer {
   background: var(--inset);
 }
@@ -4083,6 +4126,27 @@
   margin: 14px 0;
   border: 0;
   border-top: 1.5px dashed var(--border-strong, #B4C0D6);
+}
+
+.vocab-rv-meaning {
+  margin-bottom: 12px;
+  text-align: left;
+}
+
+.vocab-rv-meaning > span {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .03em;
+  color: var(--ink-muted);
+}
+
+.vocab-rv-meaning > div {
+  margin-top: 4px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.5;
 }
 
 .vocab-rv-details {
@@ -4244,4 +4308,10 @@
   border: 1px solid rgba(220, 38, 38, .35);
   font-size: 12.5px;
   font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vocab-rv-card-inner {
+    transition: none;
+  }
 }

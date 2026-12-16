@@ -1590,6 +1590,7 @@
 
   function prepareCard() {
     review.flipped = false;
+    review.flipPending = false;
     review.answered = null;
     review.q = null;
     var card = currentCard();
@@ -1697,16 +1698,20 @@
       + (meta.length ? '<div class="vocab-rv-meta">' + meta.join(' · ') + '</div>' : '');
   }
 
-  function rvDetailsHtml(row) {
+  function rvDetailsHtml(row, omitMeaning) {
     var lines = [
       ['Nghĩa', row.meaning], ['Định nghĩa', row.definition],
       ['Đồng nghĩa', row.synonym], ['Trái nghĩa', row.antonym], ['Ví dụ', row.example]
     ];
-    var parts = lines.filter(function (l) { return String(l[1] || '').trim(); }).map(function (l) {
+    var parts = lines.filter(function (l) {
+      return !(omitMeaning && l[0] === 'Nghĩa') && String(l[1] || '').trim();
+    }).map(function (l) {
       return '<div class="vocab-rv-line' + (l[0] === 'Ví dụ' ? ' is-example' : '') + '"><span>' + l[0] + '</span><div>' + fmt(l[1]) + '</div></div>';
     });
     return '<div class="vocab-rv-details">'
-      + (parts.length ? parts.join('') : '<div class="vocab-rv-line"><div>Từ này chưa có nghĩa hay ví dụ trong bảng.</div></div>')
+      + (parts.length ? parts.join('') : '<div class="vocab-rv-line"><div>' + (omitMeaning
+        ? 'Không có thông tin bổ sung trong bảng.'
+        : 'Từ này chưa có nghĩa hay ví dụ trong bảng.') + '</div></div>')
       + '</div>';
   }
 
@@ -1812,15 +1817,19 @@
       return h;
     }
     var front = review.opts.dir === 'mw'
-      ? '<div class="vocab-rv-prompt-text">' + fmt(row.meaning || row.definition || '(chưa có nghĩa)') + '</div>'
+      ? '<div class="vocab-rv-prompt-text">' + fmt(row.meaning || '(chưa có nghĩa trong cột Meaning)') + '</div>'
       : rvWordHtml(row);
-    h += '<div class="vocab-rv-card' + (review.flipped ? ' is-flipped' : '') + '" data-rv="flip">' + front;
-    if (review.flipped) {
-      h += '<hr class="vocab-rv-sep">' + (review.opts.dir === 'mw' ? rvWordHtml(row) : '') + rvDetailsHtml(row);
-    } else {
-      h += '<div class="vocab-rv-tap">Chạm để xem đáp án</div>';
-    }
-    h += '</div>';
+    var animateFlip = review.flipped && !review.flipPending;
+    h += '<div class="vocab-rv-card" data-rv="flip" role="button" tabindex="0" aria-pressed="' + (review.flipped ? 'true' : 'false') + '" aria-label="' + (review.flipped ? 'Đáp án' : 'Chạm để xem đáp án') + '">'
+      + '<div class="vocab-rv-card-inner' + (animateFlip ? ' is-flipped' : '') + '">'
+      + '<div class="vocab-rv-face vocab-rv-face-front">' + front
+      + (review.flipped ? '' : '<div class="vocab-rv-tap">Chạm để xem đáp án</div>') + '</div>'
+      + '<div class="vocab-rv-face vocab-rv-face-back">'
+      + (review.opts.dir === 'mw' ? rvWordHtml(row) : '')
+      + '<hr class="vocab-rv-sep">'
+      + '<div class="vocab-rv-meaning"><span>Nghĩa</span><div>' + fmt(row.meaning || '(chưa có nghĩa trong cột Meaning)') + '</div></div>'
+      + rvDetailsHtml(row, true) + '</div>'
+      + '</div></div>';
     if (!review.flipped) {
       h += '<div class="vocab-rv-foot"><button type="button" class="vocab-rv-primary" data-rv="flip">Hiện đáp án</button></div>';
     } else {
@@ -1868,6 +1877,7 @@
 
   function renderReview() {
     if (!reviewRootEl || !review) return;
+    var animateFlip = review.phase === 'card' && review.opts.mode === 'flash' && review.flipped && review.flipPending;
     var html;
     if (review.phase === 'setup') html = renderSetupHtml();
     else if (review.phase === 'summary') html = rvShell('Kết quả', renderSummaryHtml());
@@ -1876,6 +1886,13 @@
       html = rvShell(t, renderCardHtml());
     }
     reviewRootEl.innerHTML = html;
+    if (animateFlip) {
+      var flipInner = reviewRootEl.querySelector('.vocab-rv-card-inner');
+      requestAnimationFrame(function () {
+        if (flipInner && flipInner.parentNode) flipInner.classList.add('is-flipped');
+      });
+      review.flipPending = false;
+    }
     if (window.MathJax && window.MathJax.typesetPromise) {
       window.MathJax.typesetPromise([reviewRootEl]).catch(function () { /* bỏ qua */ });
     }
@@ -1899,7 +1916,7 @@
     } else if (act === 'start') {
       startSession();
     } else if (act === 'flip') {
-      if (review.phase === 'card' && !review.flipped) { review.flipped = true; renderReview(); }
+      if (review.phase === 'card' && !review.flipped) { review.flipped = true; review.flipPending = true; renderReview(); }
     } else if (act === 'rate') {
       if (review.phase === 'card' && review.flipped) {
         rateCard(currentCard(), parseInt(el.getAttribute('data-r'), 10));
@@ -1933,7 +1950,7 @@
         advance();
       }
     } else if (!review.flipped) {
-      if (key === ' ' || key === 'Enter') { ev.preventDefault(); review.flipped = true; renderReview(); }
+      if (key === ' ' || key === 'Enter') { ev.preventDefault(); review.flipped = true; review.flipPending = true; renderReview(); }
     } else if (key === '1' || key === '2' || key === '3') {
       ev.preventDefault();
       rateCard(currentCard(), parseInt(key, 10));
