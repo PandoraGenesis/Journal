@@ -1093,6 +1093,87 @@
   }
 
   /* ===== Phân tích CSV / TSV / Excel / Google Sheet ===== */
+  function normalizeImportHeader(value) {
+    return String(value == null ? '' : value)
+      .replace(/^\uFEFF/, '')
+      .trim()
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd')
+      .replace(/[^\w\s]/g, ' ')
+      .replace(/[_-]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function isRepeatedImportHeader(headers, arr) {
+    if (!headers || !headers.length || !arr || !arr.length) return false;
+    var matches = 0;
+    var headerCount = 0;
+    for (var i = 0; i < headers.length; i++) {
+      var header = normalizeImportHeader(headers[i]);
+      if (!header) continue;
+      headerCount++;
+      if (normalizeImportHeader(arr[i]) === header) matches++;
+    }
+    return headerCount >= 2 && matches >= 2 && matches === headerCount;
+  }
+
+  function isImportHeaderRow(row) {
+    if (!row || !row.length) return false;
+    var first = normalizeImportHeader(row[0]);
+    var second = normalizeImportHeader(row[1]);
+    var third = normalizeImportHeader(row[2]);
+    return first === 'id'
+      && (second === 'vocabulary' || second === 'tu vung' || second === 'vocab' || second === 'word')
+      && (third === 'part of speech' || third === 'pos' || third === 'loai tu');
+  }
+
+  function splitImportSections(rawRows, firstRowHeader) {
+    if (!rawRows || !rawRows.length || !firstRowHeader) return [rawRows];
+    var sections = [];
+    var current = null;
+    rawRows.forEach(function (row) {
+      var hasData = row && row.some(function (cell) {
+        return String(cell == null ? '' : cell).trim() !== '';
+      });
+      if (!hasData) return;
+      if (isImportHeaderRow(row)) {
+        if (current && current.length) sections.push(current);
+        current = [row];
+      } else if (current) {
+        current.push(row);
+      }
+    });
+    if (current && current.length) sections.push(current);
+    return sections.length > 1 ? sections : [rawRows];
+  }
+
+  function getImportSectionTitle(section, index, sourceLabel) {
+    if (!section || !section.length) return 'Bảng ' + (index + 1);
+    var headers = section[0];
+    var vocabularyIndex = -1;
+    headers.forEach(function (header, i) {
+      var h = normalizeImportHeader(header);
+      if (h === 'vocabulary' || h === 'tu vung' || h === 'vocab' || h === 'word') vocabularyIndex = i;
+    });
+    if (vocabularyIndex !== -1) {
+      for (var i = 1; i < section.length; i++) {
+        var vocabulary = String(section[i][vocabularyIndex] == null ? '' : section[i][vocabularyIndex]).trim();
+        if (vocabulary) {
+          var prefix = vocabulary.split(/\s+/)[0].replace(/[()]/g, '').trim();
+          if (prefix) {
+            prefix = prefix.charAt(0).toUpperCase() + prefix.slice(1);
+            return prefix;
+          }
+        }
+      }
+    }
+    var baseName = String(sourceLabel || '').replace(/\.[^.]+$/, '').trim();
+    return baseName ? (baseName + ' ' + (index + 1)) : ('Bảng ' + (index + 1));
+  }
+
   function detectDelimiter(text, forceTab) {
     if (forceTab) return '\t';
     var firstLine = '';
@@ -1299,15 +1380,15 @@
     var matchedAny = false;
     var processIndices = [];
     for (var i = 0; i < headers.length; i++) {
-      var h = String(headers[i] || '').trim().toLowerCase();
+      var h = normalizeImportHeader(headers[i]);
       var val = String(arr[i] == null ? '' : arr[i]).trim();
-      if (h === 'vocabulary' || h === 'từ vựng' || h === 'tu vung' || h === 'vocab') {
+      if (h === 'vocabulary' || h === 'tu vung' || h === 'vocab' || h === 'word') {
         row.vocabulary = val; matchedAny = true;
-      } else if (h === 'phonetic' || h === 'ipa' || h === 'phiên âm') {
+      } else if (h === 'phonetic' || h === 'ipa' || h === 'phien am') {
         row.phonetic = val; matchedAny = true;
-      } else if (h === 'part of speech' || h === 'pos' || h === 'loại từ' || h === 'type') {
+      } else if (h === 'part of speech' || h === 'pos' || h === 'loai tu' || h === 'type') {
         row.pos = normalizePos(val); matchedAny = true;
-      } else if (h === 'meaning' || h === 'nghĩa' || h === 'nghia') {
+      } else if (h === 'meaning' || h === 'nghia') {
         row.meaning = val; matchedAny = true;
       } else if (h === 'definition' || h === 'denifition' || h === 'def') {
         row.definition = val; matchedAny = true;
@@ -1315,12 +1396,20 @@
         row.synonym = val; matchedAny = true;
       } else if (h === 'antonym' || h === 'antonyms') {
         row.antonym = val; matchedAny = true;
-      } else if (h === 'example' || h === 'examples' || h === 'ví dụ') {
+      } else if (h === 'example' || h === 'examples' || h === 'vi du') {
         row.example = val; matchedAny = true;
-      } else if (h === 'revision' || h === 'ôn tập') {
+      } else if (h === 'revision' || h === 'on tap') {
         row.revision = val; matchedAny = true;
-      } else if (h === 'process' || h === 'processing') {
-        processIndices.push(i);
+      } else if (/^process(?:\s*(?:\d+|col(?:umn)?|tep))?$/.test(h) || h === 'processing') {
+        var processNumber = h.match(/(\d+)/);
+        if (processNumber) {
+          var processIndex = parseInt(processNumber[1], 10) - 1;
+          if (processIndex >= 0 && processIndex < 10) {
+            row.process[processIndex] = (val.toLowerCase() === 'true' || val === '1' || val.toLowerCase() === 'x' || val === '✓' || val.toLowerCase() === 'yes');
+          }
+        } else {
+          processIndices.push(i);
+        }
         matchedAny = true;
       }
     }
@@ -1346,9 +1435,10 @@
     var headers = firstRowHeader ? rawRows[0] : [];
     var dataRows = firstRowHeader ? rawRows.slice(1) : rawRows;
     return dataRows.map(function (arr) {
+      if (firstRowHeader && isRepeatedImportHeader(headers, arr)) return null;
       return mapRowByHeaders(headers, arr);
     }).filter(function (r) {
-      return r.vocabulary || r.meaning || r.definition || r.example;
+      return r && (r.vocabulary || r.meaning || r.definition || r.example);
     });
   }
 
@@ -1473,12 +1563,14 @@
 
     var previewHtml = '';
     if (importModal.rawRows && importModal.rawRows.length) {
+      var importSections = splitImportSections(importModal.rawRows, importModal.firstRowHeader);
       var mappedPreview = convertImportRows(importModal.rawRows, importModal.firstRowHeader);
       var sampleRows = mappedPreview.slice(0, 4);
       previewHtml = '<div class="vocab-import-preview">'
         + '<div class="vocab-import-stats">'
         + '<strong>' + esc(importModal.sourceLabel || 'Dữ liệu đã đọc') + '</strong>'
         + ' · ' + mappedPreview.length + ' từ'
+        + (importSections.length > 1 ? ' · ' + importSections.length + ' bảng sẽ được tạo' : '')
         + '</div>'
         + '<div class="vocab-preview-scroll"><table class="vocab-preview-table">'
         + '<thead><tr><th>Vocabulary</th><th>POS</th><th>Meaning</th><th>Example</th></tr></thead>'
@@ -2733,24 +2825,43 @@
     var idx = findTabIndex(importModal.tabId);
     if (idx === -1) return;
     var tab = state.tabs[idx];
-    var mappedRows = convertImportRows(importModal.rawRows, importModal.firstRowHeader);
+    var importSections = splitImportSections(importModal.rawRows, importModal.firstRowHeader);
     var tIdx = importModal.targetTableId ? findTableIndex(tab, importModal.targetTableId) : -1;
 
     if (tIdx !== -1) {
       var tbl = tab.tables[tIdx];
-      if (importModal.mode === 'append') tbl.rows = tbl.rows.concat(mappedRows);
-      else tbl.rows = mappedRows;
+      importSections.forEach(function (section, sectionIndex) {
+        var mappedRows = convertImportRows(section, importModal.firstRowHeader);
+        if (sectionIndex === 0) {
+          tbl.rows = importModal.mode === 'append' ? tbl.rows.concat(mappedRows) : mappedRows;
+        } else {
+          tab.tables.push({
+            id: makeTableId(),
+            title: getImportSectionTitle(section, sectionIndex, importModal.sourceLabel),
+            rows: mappedRows,
+            columnWidths: {},
+            hiddenColumns: {},
+            ieltsCategory: tab.id === 'ielts' ? activeIeltsCategory : '',
+            ieltsUnit: tab.id === 'ielts' ? getIeltsUnit() : 1
+          });
+        }
+      });
     } else {
       var titleEl = document.getElementById('vocab-import-title');
       var titleVal = titleEl ? titleEl.value.trim() : importModal.newTitle.trim();
-      tab.tables.push({
-        id: makeTableId(),
-        title: titleVal || ('Bảng ' + (tab.tables.length + 1)),
-        rows: mappedRows,
-        columnWidths: {},
-        hiddenColumns: {},
-        ieltsCategory: tab.id === 'ielts' ? activeIeltsCategory : '',
-      ieltsUnit: tab.id === 'ielts' ? getIeltsUnit() : 1
+      importSections.forEach(function (section, sectionIndex) {
+        var mappedRows = convertImportRows(section, importModal.firstRowHeader);
+        tab.tables.push({
+          id: makeTableId(),
+          title: importSections.length === 1
+            ? (titleVal || ('Bảng ' + (tab.tables.length + 1)))
+            : getImportSectionTitle(section, sectionIndex, importModal.sourceLabel),
+          rows: mappedRows,
+          columnWidths: {},
+          hiddenColumns: {},
+          ieltsCategory: tab.id === 'ielts' ? activeIeltsCategory : '',
+          ieltsUnit: tab.id === 'ielts' ? getIeltsUnit() : 1
+        });
       });
     }
 
