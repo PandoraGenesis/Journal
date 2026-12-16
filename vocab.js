@@ -2136,6 +2136,15 @@
   function render() {
     var scrollEl = root.querySelector('.vocab-tabs-scroll');
     var prevScroll = scrollEl ? scrollEl.scrollLeft : 0;
+    /* Giữ vị trí cuộn của menu "Cột" và của vùng bảng qua lần render lại */
+    var prevMenuEl = root.querySelector('.vocab-column-menu');
+    var prevMenuScroll = prevMenuEl ? prevMenuEl.scrollTop : 0;
+    var prevTableScroll = {};
+    var prevScrollers = root.querySelectorAll('.vocab-table-card');
+    for (var ps = 0; ps < prevScrollers.length; ps++) {
+      var psEl = prevScrollers[ps].querySelector('.vocab-table-scroll');
+      if (psEl) prevTableScroll[prevScrollers[ps].getAttribute('data-tid')] = { l: psEl.scrollLeft, t: psEl.scrollTop };
+    }
     var activeTab = ensureActiveTab();
     var visibleTables = activeTab ? activeTab.tables : [];
     if (activeTab && activeTab.id === 'ielts') {
@@ -2215,6 +2224,14 @@
 
     var newScrollEl = root.querySelector('.vocab-tabs-scroll');
     if (newScrollEl) newScrollEl.scrollLeft = prevScroll;
+    var newMenuEl = root.querySelector('.vocab-column-menu');
+    if (newMenuEl && prevMenuScroll) newMenuEl.scrollTop = prevMenuScroll;
+    var newCards = root.querySelectorAll('.vocab-table-card');
+    for (var ns = 0; ns < newCards.length; ns++) {
+      var saved = prevTableScroll[newCards[ns].getAttribute('data-tid')];
+      var nsEl = newCards[ns].querySelector('.vocab-table-scroll');
+      if (saved && nsEl) { nsEl.scrollLeft = saved.l; nsEl.scrollTop = saved.t; }
+    }
 
     if (editingId) {
       var renameInput = document.getElementById('vocab-rename-input');
@@ -2961,6 +2978,28 @@
 
   /* Nhấp đúp vào mép cột: tự chỉnh độ rộng cột vừa với nội dung dài nhất (như Excel).
      Trả về 0 với cột không có chữ để đo (Process, Bar) để dùng độ rộng mặc định. */
+  /* Ghi lại độ rộng thực của mọi cột đang hiện (cột nào chưa có độ rộng riêng), để khi đổi
+     một cột thì các cột còn lại đứng yên, viền không bị nhảy. Trả về true nếu có thay đổi. */
+  function freezeColumnWidths(table, tbl) {
+    tbl.columnWidths = tbl.columnWidths || {};
+    var changed = false;
+    var ths = table.querySelectorAll('thead th[data-vb-col]');
+    for (var i = 0; i < ths.length; i++) {
+      var c = ths[i].getAttribute('data-vb-col');
+      if (ths[i].style.display === 'none' || parseInt(tbl.columnWidths[c], 10) > 0) continue;
+      var w = Math.round(ths[i].getBoundingClientRect().width / zoomScale(ths[i]));
+      if (!w) continue;
+      tbl.columnWidths[c] = w;
+      changed = true;
+      var cells = table.querySelectorAll('[data-vb-col="' + c + '"]');
+      for (var j = 0; j < cells.length; j++) {
+        cells[j].style.width = w + 'px';
+        cells[j].style.minWidth = w + 'px';
+      }
+    }
+    return changed;
+  }
+
   var fitCanvas = null;
   function measureColumnFit(table, col) {
     if (col === 'process' || col === 'bar') return 0;
@@ -3011,9 +3050,9 @@
       if (fitTableIdx !== -1 && fitTableEl) {
         var fitTable = fitTab.tables[fitTableIdx];
         fitTable.columnWidths = fitTable.columnWidths || {};
+        freezeColumnWidths(fitTableEl, fitTable);
         var fitWidth = measureColumnFit(fitTableEl, fitCol);
         if (fitWidth) fitTable.columnWidths[fitCol] = fitWidth;
-        else delete fitTable.columnWidths[fitCol];
         saveState();
         render();
       }
@@ -3123,22 +3162,33 @@
     var tid = handle.getAttribute('data-tid');
     var col = handle.getAttribute('data-col');
     if (!th || !table || !tid || !col) return;
+    var downTab = ensureActiveTab();
+    var downIdx = findTableIndex(downTab, tid);
+    var frozen = false;
+    if (downIdx !== -1) frozen = freezeColumnWidths(table, downTab.tables[downIdx]);
     colResize = {
       tid: tid,
       col: col,
       table: table,
       startX: ev.clientX,
-      startWidth: th.getBoundingClientRect().width
+      scale: zoomScale(th),   /* body có zoom: 1.5, chuột (px màn hình) phải chia cho hệ số này */
+      startWidth: th.getBoundingClientRect().width / zoomScale(th),
+      moved: false,
+      frozen: frozen
     };
-    table.classList.add('is-resizing-columns');
-    document.body.classList.add('vocab-is-resizing-columns');
   });
 
   document.addEventListener('pointermove', function (ev) {
     if (!colResize) return;
     ev.preventDefault();
+    if (!colResize.moved) {
+      if (Math.abs(ev.clientX - colResize.startX) < 3) return; /* chỉ nhấp, chưa kéo: giữ nguyên */
+      colResize.moved = true;
+      colResize.table.classList.add('is-resizing-columns');
+      document.body.classList.add('vocab-is-resizing-columns');
+    }
     var minWidth = colResize.col === 'action' ? 40 : (colResize.col === 'id' ? 56 : 70);
-    var width = Math.round(Math.max(minWidth, colResize.startWidth + ev.clientX - colResize.startX));
+    var width = Math.round(Math.max(minWidth, colResize.startWidth + (ev.clientX - colResize.startX) / colResize.scale));
     var cells = colResize.table.querySelectorAll('[data-vb-col="' + colResize.col + '"]');
     for (var i = 0; i < cells.length; i++) {
       cells[i].style.width = width + 'px';
@@ -3156,18 +3206,20 @@
     var tid = colResize.tid;
     var col = colResize.col;
     var table = colResize.table;
+    var wasMoved = colResize.moved;
+    var wasFrozen = colResize.frozen;
     var th = table.querySelector('th[data-vb-col="' + col + '"]');
-    var width = th ? Math.round(th.getBoundingClientRect().width) : 0;
+    var width = th ? Math.round(th.getBoundingClientRect().width / zoomScale(th)) : 0;
     table.classList.remove('is-resizing-columns');
     document.body.classList.remove('vocab-is-resizing-columns');
     colResize = null;
-    if (!width) return;
+    if (!wasMoved && !wasFrozen) return;
     var tab = ensureActiveTab();
     var tableIdx = findTableIndex(tab, tid);
     if (tableIdx === -1) return;
     var tbl = tab.tables[tableIdx];
     tbl.columnWidths = tbl.columnWidths || {};
-    tbl.columnWidths[col] = width;
+    if (wasMoved && width) tbl.columnWidths[col] = width;
     saveState();
   });
 
