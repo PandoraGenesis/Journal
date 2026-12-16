@@ -4044,6 +4044,46 @@
   overflow-wrap: anywhere;
 }
 
+.vocab-rv-card:not(.is-static) {
+  display: grid;
+  transform-style: preserve-3d;
+}
+
+.vocab-rv-face {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.vocab-rv-back {
+  transform: rotateX(180deg);
+}
+
+.vocab-rv-card.is-flipping-to-back {
+  animation: vocab-rv-flip-to-back .55s ease-in-out;
+}
+
+.vocab-rv-card.is-flipping-to-front {
+  animation: vocab-rv-flip-to-front .55s ease-in-out;
+}
+
+@keyframes vocab-rv-flip-to-back {
+  from { transform: perspective(1000px) rotateX(0deg); }
+  to { transform: perspective(1000px) rotateX(180deg); }
+}
+
+@keyframes vocab-rv-flip-to-front {
+  from { transform: perspective(1000px) rotateX(180deg); }
+  to { transform: perspective(1000px) rotateX(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vocab-rv-card.is-flipping-to-back,
+  .vocab-rv-card.is-flipping-to-front {
+    animation-duration: .01ms;
+  }
+}
+
 .vocab-rv-card.is-static {
   cursor: default;
   user-select: text;
@@ -4052,6 +4092,10 @@
 .vocab-rv-card.is-flipped,
 .vocab-rv-card.is-answer {
   background: var(--inset);
+}
+
+.vocab-rv-card.is-flipped {
+  transform: perspective(1000px) rotateX(180deg);
 }
 
 .vocab-rv-word {
