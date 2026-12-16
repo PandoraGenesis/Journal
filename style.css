@@ -4485,3 +4485,42 @@
 @media (max-width: 640px) {
   .mv-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Nút xóa toàn bộ nội dung cột Revision ngay trên tiêu đề cột */
+.vocab-th-inner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  max-width: 100%;
+}
+
+.vocab-col-clear-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid rgba(8, 55, 42, 0.35);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.65);
+  color: #08372A;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  flex: 0 0 auto;
+  transition: background .12s, color .12s, border-color .12s, opacity .12s;
+}
+
+.vocab-col-clear-btn:hover:not(:disabled) {
+  background: #EF4444;
+  border-color: #DC2626;
+  color: #FFFFFF;
+}
+
+.vocab-col-clear-btn:disabled {
+  opacity: 0.32;
+  cursor: default;
+}

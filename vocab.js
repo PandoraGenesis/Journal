@@ -1546,8 +1546,15 @@
   }
 
   function columnHeaderHtml(tbl, col, cls, label) {
+    var clearBtnHtml = '';
+    if (col === 'revision') {
+      var hasRev = Array.isArray(tbl.rows) && tbl.rows.some(function (r) { return String(r.revision || '').trim() !== ''; });
+      clearBtnHtml = '<button type="button" class="vocab-col-clear-btn" data-vb="clear-revision" data-tid="' + esc(tbl.id) + '"'
+        + (hasRev ? '' : ' disabled')
+        + ' title="Xóa toàn bộ nội dung cột Revision" aria-label="Xóa toàn bộ nội dung cột Revision">✕</button>';
+    }
     return '<th class="' + cls + '"' + columnWidthStyle(tbl, col) + ' data-vb-col="' + col + '">'
-      + '<span>' + label + '</span>'
+      + '<span class="vocab-th-inner"><span>' + label + '</span>' + clearBtnHtml + '</span>'
       + '<span class="vocab-col-resizer" data-vb="resize-col" data-tid="' + esc(tbl.id) + '" data-col="' + col + '" title="Kéo để đổi rộng cột, nhấp đúp để vừa nội dung"></span>'
       + '</th>';
   }
@@ -2979,6 +2986,23 @@
       render();
       var newVocab = root.querySelector('tr[data-tid="' + tid + '"][data-r="' + newIdx + '"] [data-vb-field="vocabulary"]');
       if (newVocab) newVocab.focus();
+    } else if (act === 'clear-revision') {
+      var revTab = ensureActiveTab();
+      var revIdx = findTableIndex(revTab, tid);
+      if (revIdx !== -1) {
+        var revRows = revTab.tables[revIdx].rows;
+        var clearedAny = false;
+        for (var rr = 0; rr < revRows.length; rr++) {
+          if (revRows[rr].revision !== '') {
+            revRows[rr].revision = '';
+            clearedAny = true;
+          }
+        }
+        if (clearedAny) {
+          saveState();
+          render();
+        }
+      }
     } else if (act === 'del-row') {
       var curTab = ensureActiveTab();
       var drIdx = findTableIndex(curTab, tid);
