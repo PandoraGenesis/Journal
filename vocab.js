@@ -605,86 +605,287 @@
     return out;
   }
 
+  function stripHtmlTags(html) {
+    if (!html) return '';
+    var tmp = document.createElement('div');
+    tmp.innerHTML = String(html);
+    return (tmp.textContent || tmp.innerText || '').replace(/\s+/g, ' ').trim();
+  }
+
+  function cleanLookupQuery(rawWord) {
+    return String(rawWord || '')
+      .replace(/\(.*?\)/g, ' ')
+      .replace(/\[.*?\]/g, ' ')
+      .replace(/[=→].*$/, '')
+      .replace(/(somebody|something|sb|sth|oneself)/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+  }
+
+  function candidateQueries(word) {
+    var list = [];
+    var add = function (w) {
+      w = String(w || '').trim().toLowerCase();
+      if (w && list.indexOf(w) === -1) list.push(w);
+    };
+    add(word);
+    var cleaned = cleanLookupQuery(word);
+    add(cleaned);
+    if (cleaned.indexOf('to ') === 0) add(cleaned.slice(3).trim());
+    // Morphological stem fallbacks for inflected forms (e.g., bowing -> bow, unstreamed -> stream)
+    var base = cleaned.indexOf('to ') === 0 ? cleaned.slice(3).trim() : cleaned;
+    if (base && base.indexOf(' ') === -1) {
+      if (/ies$/.test(base) && base.length > 4) add(base.slice(0, -3) + 'y');
+      if (/ied$/.test(base) && base.length > 4) add(base.slice(0, -3) + 'y');
+      if (/ing$/.test(base) && base.length > 5) {
+        add(base.slice(0, -3));
+        add(base.slice(0, -3) + 'e');
+      }
+      if (/ed$/.test(base) && base.length > 4) {
+        add(base.slice(0, -2));
+        add(base.slice(0, -1));
+      }
+      if (/ly$/.test(base) && base.length > 5) {
+        add(base.slice(0, -2));
+        if (/ally$/.test(base)) add(base.slice(0, -4));
+      }
+      if (/s$/.test(base) && !/ss$/.test(base) && base.length > 4) {
+        add(base.slice(0, -1));
+        if (/es$/.test(base)) add(base.slice(0, -2));
+      }
+      if (/^un[a-z]{4,}/.test(base)) {
+        var noUn = base.slice(2);
+        add(noUn);
+        if (/ed$/.test(noUn)) { add(noUn.slice(0, -2)); add(noUn.slice(0, -1)); }
+        if (/ing$/.test(noUn)) { add(noUn.slice(0, -3)); add(noUn.slice(0, -3) + 'e'); }
+      }
+    }
+    return list;
+  }
+
+  function arpabetToIpa(arpa) {
+    if (!arpa) return '';
+    var map = {
+      AA: 'ɑː', AE: 'æ', AH: 'ʌ', AO: 'ɔː', AW: 'aʊ', AY: 'aɪ',
+      B: 'b', CH: 'tʃ', D: 'd', DH: 'ð', EH: 'e', ER: 'ɜːr',
+      EY: 'eɪ', F: 'f', G: 'ɡ', HH: 'h', IH: 'ɪ', IY: 'iː',
+      JH: 'dʒ', K: 'k', L: 'l', M: 'm', N: 'n', NG: 'ŋ',
+      OW: 'oʊ', OY: 'ɔɪ', P: 'p', R: 'r', S: 's', SH: 'ʃ',
+      T: 't', TH: 'θ', UH: 'ʊ', UW: 'uː', V: 'v', W: 'w',
+      Y: 'j', Z: 'z', ZH: 'ʒ'
+    };
+    var tokens = String(arpa).trim().split(/\s+/);
+    var out = '';
+    tokens.forEach(function (tok) {
+      var m = tok.match(/^([A-Z]+)([012])?$/);
+      if (!m) return;
+      var sym = map[m[1]] || m[1].toLowerCase();
+      var stress = m[2];
+      if (stress === '1') out += 'ˈ';
+      else if (stress === '2') out += 'ˌ';
+      if (m[1] === 'AH' && stress === '0') sym = 'ə';
+      if (m[1] === 'ER' && stress === '0') sym = 'ər';
+      out += sym;
+    });
+    return out ? '/' + out + '/' : '';
+  }
+
+  async function fetchFromDictionaryApi(q, out) {
+    try {
+      var res = await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(q));
+      if (!res.ok) return;
+      var data = await res.json();
+      if (!Array.isArray(data) || !data.length) return;
+      var entry = data[0];
+      if (!out.phonetic) {
+        if (entry.phonetic) out.phonetic = entry.phonetic;
+        else if (Array.isArray(entry.phonetics)) {
+          for (var i = 0; i < entry.phonetics.length; i++) {
+            if (entry.phonetics[i] && entry.phonetics[i].text) {
+              out.phonetic = entry.phonetics[i].text;
+              break;
+            }
+          }
+        }
+      }
+      var defs = [];
+      var syns = out.synonym ? out.synonym.split(', ') : [];
+      var ants = out.antonym ? out.antonym.split(', ') : [];
+      (entry.meanings || []).forEach(function (m) {
+        if (Array.isArray(m.synonyms)) syns = syns.concat(m.synonyms);
+        if (Array.isArray(m.antonyms)) ants = ants.concat(m.antonyms);
+        (m.definitions || []).forEach(function (d) {
+          if (d && d.definition && defs.length < 1) defs.push(d.definition);
+          if (d && Array.isArray(d.synonyms)) syns = syns.concat(d.synonyms);
+          if (d && Array.isArray(d.antonyms)) ants = ants.concat(d.antonyms);
+        });
+      });
+      if (!out.definition && defs[0]) out.definition = defs[0];
+      if (syns.length) out.synonym = uniqueList(syns).slice(0, 4).join(', ');
+      if (ants.length) out.antonym = uniqueList(ants).slice(0, 4).join(', ');
+    } catch (e) { /* bỏ qua */ }
+  }
+
+  async function fetchFromWiktionary(q, out) {
+    try {
+      var res = await fetch('https://en.wiktionary.org/api/rest_v1/page/definition/' + encodeURIComponent(q));
+      if (res.ok) {
+        var data = await res.json();
+        var enList = data && data.en;
+        if (Array.isArray(enList) && enList.length && !out.definition) {
+          for (var i = 0; i < enList.length; i++) {
+            var defs = enList[i] && enList[i].definitions;
+            if (Array.isArray(defs) && defs.length) {
+              for (var j = 0; j < defs.length; j++) {
+                var cleanDef = stripHtmlTags(defs[j] && defs[j].definition);
+                if (cleanDef) {
+                  out.definition = cleanDef;
+                  break;
+                }
+              }
+            }
+            if (out.definition) break;
+          }
+        }
+      }
+    } catch (e) { /* bỏ qua */ }
+
+    if (!out.phonetic) {
+      try {
+        var wRes = await fetch('https://en.wiktionary.org/w/api.php?action=parse&page=' + encodeURIComponent(q) + '&prop=text&format=json&origin=*');
+        if (wRes.ok) {
+          var wJson = await wRes.json();
+          var html = wJson && wJson.parse && wJson.parse.text && wJson.parse.text['*'];
+          if (html) {
+            var m = html.match(/<span class="IPA"[^>]*>(\/[^<]+\/|\[[^\]]+\])<\/span>/);
+            if (m && m[1]) out.phonetic = m[1].trim();
+          }
+        }
+      } catch (e) { /* bỏ qua */ }
+    }
+  }
+
+  async function fetchFromDatamuse(q, out) {
+    var enc = encodeURIComponent(q);
+    var tasks = [];
+    if (!out.synonym) {
+      tasks.push(
+        fetch('https://api.datamuse.com/words?rel_syn=' + enc + '&max=6')
+          .then(function (r) { return r.ok ? r.json() : []; })
+          .then(function (arr) {
+            if (Array.isArray(arr) && arr.length) {
+              out.synonym = uniqueList(arr.map(function (x) { return x.word; })).slice(0, 4).join(', ');
+            }
+          }).catch(function () {})
+      );
+    }
+    if (!out.antonym) {
+      tasks.push(
+        fetch('https://api.datamuse.com/words?rel_ant=' + enc + '&max=6')
+          .then(function (r) { return r.ok ? r.json() : []; })
+          .then(function (arr) {
+            if (Array.isArray(arr) && arr.length) {
+              out.antonym = uniqueList(arr.map(function (x) { return x.word; })).slice(0, 4).join(', ');
+            }
+          }).catch(function () {})
+      );
+    }
+    if (!out.definition || !out.phonetic) {
+      tasks.push(
+        fetch('https://api.datamuse.com/words?sp=' + enc + '&md=dr&ipa=1&max=3')
+          .then(function (r) { return r.ok ? r.json() : []; })
+          .then(function (arr) {
+            if (!Array.isArray(arr) || !arr.length) return;
+            var hit = null;
+            for (var i = 0; i < arr.length; i++) {
+              if (arr[i] && String(arr[i].word || '').toLowerCase() === q) { hit = arr[i]; break; }
+            }
+            if (!hit) hit = arr[0];
+            if (!out.definition && hit && Array.isArray(hit.defs) && hit.defs.length) {
+              out.definition = String(hit.defs[0]).replace(/^[a-z]+\t/i, '').trim();
+            }
+            if (!out.phonetic && hit && Array.isArray(hit.tags)) {
+              for (var t = 0; t < hit.tags.length; t++) {
+                if (String(hit.tags[t]).indexOf('ipa_pron:') === 0) {
+                  var ipaVal = String(hit.tags[t]).slice(9).trim();
+                  if (ipaVal) {
+                    out.phonetic = ipaVal.charAt(0) === '/' ? ipaVal : '/' + ipaVal + '/';
+                    break;
+                  }
+                }
+              }
+              if (!out.phonetic) {
+                for (var p = 0; p < hit.tags.length; p++) {
+                  if (String(hit.tags[p]).indexOf('pron:') === 0) {
+                    out.phonetic = arpabetToIpa(String(hit.tags[p]).slice(5));
+                    break;
+                  }
+                }
+              }
+            }
+          }).catch(function () {})
+      );
+    }
+    if (!out.synonym) {
+      tasks.push(
+        fetch('https://api.datamuse.com/words?ml=' + enc + '&max=6')
+          .then(function (r) { return r.ok ? r.json() : []; })
+          .then(function (arr) {
+            if (!out.synonym && Array.isArray(arr) && arr.length) {
+              var filtered = arr.map(function (x) { return x.word; }).filter(function (w) {
+                return w && w.toLowerCase() !== q;
+              });
+              if (filtered.length) out.synonym = uniqueList(filtered).slice(0, 4).join(', ');
+            }
+          }).catch(function () {})
+      );
+    }
+    if (tasks.length) await Promise.all(tasks);
+  }
+
   async function lookupWord(rawWord) {
     var word = String(rawWord || '').trim().toLowerCase();
     if (!word) return null;
     if (dictCache[word]) return dictCache[word];
 
     var out = { phonetic: '', definition: '', synonym: '', antonym: '' };
-    var enc = encodeURIComponent(word);
+    var queries = candidateQueries(word);
+    var primary = queries[0] || word;
 
-    try {
-      var res = await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + enc);
-      if (res.ok) {
-        var data = await res.json();
-        if (Array.isArray(data) && data.length) {
-          var entry = data[0];
-          if (entry.phonetic) {
-            out.phonetic = entry.phonetic;
-          } else if (Array.isArray(entry.phonetics)) {
-            for (var i = 0; i < entry.phonetics.length; i++) {
-              if (entry.phonetics[i] && entry.phonetics[i].text) {
-                out.phonetic = entry.phonetics[i].text;
-                break;
-              }
-            }
-          }
-          var defs = [];
-          var syns = [];
-          var ants = [];
-          (entry.meanings || []).forEach(function (m) {
-            if (Array.isArray(m.synonyms)) syns = syns.concat(m.synonyms);
-            if (Array.isArray(m.antonyms)) ants = ants.concat(m.antonyms);
-            (m.definitions || []).forEach(function (d) {
-              if (d && d.definition && defs.length < 1) defs.push(d.definition);
-              if (d && Array.isArray(d.synonyms)) syns = syns.concat(d.synonyms);
-              if (d && Array.isArray(d.antonyms)) ants = ants.concat(d.antonyms);
-            });
-          });
-          out.definition = defs[0] || '';
-          out.synonym = uniqueList(syns).slice(0, 4).join(', ');
-          out.antonym = uniqueList(ants).slice(0, 4).join(', ');
+    // 1. Tra đồng thời các nguồn chính cho từ/cụm từ gốc
+    await Promise.all([
+      fetchFromDictionaryApi(primary, out),
+      fetchFromWiktionary(primary, out),
+      fetchFromDatamuse(primary, out)
+    ]);
+
+    // 2. Nếu vẫn còn ô trống (ví dụ dạng chia thì, trạng từ -ly, tiền tố un-, cụm từ...), thử tiếp các biến thể chuẩn hóa
+    for (var i = 1; i < queries.length; i++) {
+      if (out.phonetic && out.definition && out.synonym && out.antonym) break;
+      var alt = queries[i];
+      await Promise.all([
+        (!out.phonetic || !out.definition || !out.synonym || !out.antonym) ? fetchFromDictionaryApi(alt, out) : Promise.resolve(),
+        (!out.phonetic || !out.definition) ? fetchFromWiktionary(alt, out) : Promise.resolve(),
+        (!out.phonetic || !out.definition || !out.synonym || !out.antonym) ? fetchFromDatamuse(alt, out) : Promise.resolve()
+      ]);
+    }
+
+    // 3. Nếu là cụm từ mà vẫn thiếu phiên âm IPA, ghép phiên âm từng từ thành phần
+    if (!out.phonetic && primary.indexOf(' ') !== -1) {
+      var parts = primary.split(/\s+/).filter(Boolean);
+      if (parts.length > 1 && parts.length <= 6) {
+        var partIpas = await Promise.all(parts.map(async function (part) {
+          var sub = { phonetic: '', definition: '', synonym: '', antonym: '' };
+          await fetchFromDictionaryApi(part, sub);
+          if (!sub.phonetic) await fetchFromDatamuse(part, sub);
+          return sub.phonetic ? sub.phonetic.replace(/^\/|\/$/g, '').trim() : '';
+        }));
+        if (partIpas.every(Boolean)) {
+          out.phonetic = '/' + partIpas.join(' ') + '/';
         }
       }
-    } catch (e) { /* bỏ qua lỗi mạng */ }
-
-    try {
-      var tasks = [];
-      if (!out.synonym) {
-        tasks.push(
-          fetch('https://api.datamuse.com/words?rel_syn=' + enc + '&max=4')
-            .then(function (r) { return r.ok ? r.json() : []; })
-            .then(function (arr) {
-              if (Array.isArray(arr) && arr.length) {
-                out.synonym = arr.map(function (x) { return x.word; }).filter(Boolean).slice(0, 4).join(', ');
-              }
-            }).catch(function () {})
-        );
-      }
-      if (!out.antonym) {
-        tasks.push(
-          fetch('https://api.datamuse.com/words?rel_ant=' + enc + '&max=4')
-            .then(function (r) { return r.ok ? r.json() : []; })
-            .then(function (arr) {
-              if (Array.isArray(arr) && arr.length) {
-                out.antonym = arr.map(function (x) { return x.word; }).filter(Boolean).slice(0, 4).join(', ');
-              }
-            }).catch(function () {})
-        );
-      }
-      if (!out.definition) {
-        tasks.push(
-          fetch('https://api.datamuse.com/words?sp=' + enc + '&md=d&max=1')
-            .then(function (r) { return r.ok ? r.json() : []; })
-            .then(function (arr) {
-              if (Array.isArray(arr) && arr[0] && Array.isArray(arr[0].defs) && arr[0].defs.length) {
-                out.definition = String(arr[0].defs[0]).replace(/^[a-z]+\t/i, '');
-              }
-            }).catch(function () {})
-        );
-      }
-      if (tasks.length) await Promise.all(tasks);
-    } catch (e) { /* bỏ qua lỗi mạng */ }
+    }
 
     dictCache[word] = out;
     return out;
