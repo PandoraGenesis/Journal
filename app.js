@@ -1171,6 +1171,36 @@ const SKILLS = [
       return { avg: avg, overall: avg !== null ? ceilHalf(avg) : null };
     }
 
+    function ypUnitHasData(skill, n) {
+      const unit = getYpUnit(skill, n);
+      return unit.tests.some((test) => test[skill] !== undefined && test[skill] !== null && test[skill] !== '');
+    }
+
+    function renderYpCompletion() {
+      const skill = activeYpSkill;
+      const sk = ypSkill(skill);
+      const catKey = ypCatKey(skill);
+      const max = completionMax[catKey];
+      const active = activeYpNumber[skill];
+      let cells = '';
+      for (let n = 1; n <= max; n++) {
+        const unit = getYpUnit(skill, n);
+        const done = !!unit.completed;
+        const hasData = !done && ypUnitHasData(skill, n);
+        const isActive = n === active;
+        const fill = done ? 'background:var(--success);border-color:var(--success);color:#fff;'
+          : hasData ? 'background:var(--pending);border-color:var(--pending);color:#fff;'
+            : '';
+        cells += '<div class="summary-cell">'
+          + '<div class="summary-badge" data-action="select-yp-number" data-ypskill="' + skill + '" data-ypnum="' + n + '" style="cursor:pointer;' + fill + (isActive ? 'box-shadow:0 0 0 2px var(--accent);' : '') + '">'
+          + (done ? '✓' : n) + '</div></div>';
+      }
+      document.getElementById('youpass-completion').innerHTML =
+        '<div class="week-summary-head"><span style="color:var(--ink-muted)">Hoàn thành · ' + sk.label + '</span>' + completionControlsHtml(catKey) + '</div>'
+        + '<div class="circle-wrap-grid" style="grid-template-columns:repeat(' + max + ',minmax(0,1fr));">' + cells + '</div>'
+        + completionLegendHtml();
+    }
+
     function renderYpSkillTabs() {
       document.getElementById('youpass-skill-tabs').innerHTML = YP_SKILLS.map((s) =>
         '<button type="button" class="week-tab' + (activeYpSkill === s.key ? ' active' : '') + '" data-action="select-yp-skill" data-ypskill="' + s.key + '">' + s.label + '</button>'
@@ -1240,6 +1270,7 @@ const SKILLS = [
 
     function renderYouPassSection() {
       renderYpSkillTabs();
+      renderYpCompletion();
       renderYpTestSummary();
       renderYpTests();
       renderYpSummary();
