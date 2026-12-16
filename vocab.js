@@ -46,6 +46,123 @@
         return { id: category.id, name: category.name };
       });
     }
+
+    function getIeltsCompletionKey(categoryId) {
+      if (categoryId === 'youpass') return 'yplistening';
+      if (categoryId === 'vol') return 'volpaper';
+      return categoryId;
+    }
+
+    function getIeltsCompletionMax(categoryId) {
+      var key = getIeltsCompletionKey(categoryId);
+      try {
+        var saved = JSON.parse(localStorage.getItem(IELTS_COMPLETION_MAX_KEY) || '{}');
+        if (key === 'volpaper') {
+          if (typeof saved.volpaper === 'number') return saved.volpaper;
+          if (typeof saved.vol === 'number') return saved.vol;
+        }
+        if (typeof saved[key] === 'number') return saved[key];
+      } catch (e) { /* bỏ qua dữ liệu lỗi */ }
+      return DEFAULT_IELTS_COMPLETION_MAX[categoryId] || 10;
+    }
+
+    function adjustIeltsCompletionMax(categoryId, delta) {
+      var key = getIeltsCompletionKey(categoryId);
+      var saved = {};
+      try { saved = JSON.parse(localStorage.getItem(IELTS_COMPLETION_MAX_KEY) || '{}') || {}; } catch (e) { saved = {}; }
+      var current = getIeltsCompletionMax(categoryId);
+      var next = Math.max(1, current + delta);
+      saved[key] = next;
+      try { localStorage.setItem(IELTS_COMPLETION_MAX_KEY, JSON.stringify(saved)); } catch (e) { /* bỏ qua */ }
+    }
+
+    function getIeltsCompletionActive(categoryId) {
+      try {
+        var saved = JSON.parse(localStorage.getItem(IELTS_COMPLETION_ACTIVE_KEY) || '{}') || {};
+        var n = parseInt(saved[categoryId], 10);
+        if (n > 0) return n;
+      } catch (e) { /* bỏ qua */ }
+      return 1;
+    }
+
+    function setIeltsCompletionActive(categoryId, number) {
+      var saved = {};
+      try { saved = JSON.parse(localStorage.getItem(IELTS_COMPLETION_ACTIVE_KEY) || '{}') || {}; } catch (e) { saved = {}; }
+      saved[categoryId] = number;
+      try { localStorage.setItem(IELTS_COMPLETION_ACTIVE_KEY, JSON.stringify(saved)); } catch (e) { /* bỏ qua */ }
+    }
+
+    function getIeltsCompletionStatus(categoryId, number) {
+      var storageKey = {
+        cam: 'ielts-tracker-cams',
+        vol: 'ielts-tracker-vols',
+        youpass: 'ielts-tracker-youpass',
+        simtest: 'ielts-tracker-simtest',
+        actual: 'ielts-tracker-actuals',
+        mock: 'ielts-tracker-mocks',
+        practicec: 'ielts-tracker-practicec'
+      }[categoryId];
+      if (!storageKey) return { done: false, hasData: false };
+      var data = {};
+      try { data = JSON.parse(localStorage.getItem(storageKey) || '{}') || {}; } catch (e) { data = {}; }
+      var unit = data[number] || {};
+      if (categoryId === 'youpass') {
+        unit = (data.listening && data.listening[number]) || (data.reading && data.reading[number]) || {};
+        var hasData = Array.isArray(unit.tests)
+          ? unit.tests.some(function (test) {
+              return test && (
+                (test.listening !== undefined && test.listening !== null && test.listening !== '') ||
+                (test.reading !== undefined && test.reading !== null && test.reading !== '')
+              );
+            })
+          : false;
+        return { done: !!unit.completed, hasData: hasData };
+      }
+      if (categoryId === 'vol') {
+        var formats = unit.formats || {};
+        var hasVolData = ['paper', 'online'].some(function (format) {
+          var f = formats[format];
+          return f && Array.isArray(f.tests) && f.tests.some(function (test) {
+            return test && (
+              (test.listening !== undefined && test.listening !== null && test.listening !== '') ||
+              (test.reading !== undefined && test.reading !== null && test.reading !== '')
+            );
+          });
+        });
+        var doneVol = !!(formats.paper && formats.paper.completed) || !!(formats.online && formats.online.completed);
+        return { done: doneVol, hasData: hasVolData };
+      }
+      var hasData = Array.isArray(unit.tests)
+        ? unit.tests.some(function (test) { return test && Object.keys(test).some(function (key) { return test[key] !== '' && test[key] !== null && test[key] !== undefined; }); })
+        : false;
+      return { done: !!unit.completed, hasData: hasData };
+    }
+
+    function renderIeltsCompletionHtml() {
+      var max = getIeltsCompletionMax(activeIeltsCategory);
+      var active = getIeltsCompletionActive(activeIeltsCategory);
+      if (active > max) active = max;
+      var cells = '';
+      for (var n = 1; n <= max; n++) {
+        var status = getIeltsCompletionStatus(activeIeltsCategory, n);
+        var fill = status.done
+          ? 'background:var(--success);border-color:var(--success);color:#fff;'
+          : status.hasData
+            ? 'background:var(--pending);border-color:var(--pending);color:#fff;'
+            : '';
+        cells += '<div class="summary-cell">'
+          + '<div class="summary-badge" data-vb="select-ielts-completion" data-category="' + esc(activeIeltsCategory) + '" data-number="' + n + '" style="cursor:pointer;' + fill + (n === active ? 'box-shadow:0 0 0 2px var(--accent);' : '') + '">'
+          + (status.done ? '✓' : n) + '</div></div>';
+      }
+      return '<div class="card vocab-ielts-completion">'
+        + '<div class="week-summary-head"><span style="color:var(--ink-muted)">Hoàn thành</span>'
+        + '<div style="display:flex;gap:6px;align-items:center;">'
+        + '<button type="button" class="completion-adjust-btn" data-vb="dec-ielts-completion" data-category="' + esc(activeIeltsCategory) + '" title="Bớt 1 ô số">−</button>'
+        + '<button type="button" class="completion-adjust-btn" data-vb="inc-ielts-completion" data-category="' + esc(activeIeltsCategory) + '" title="Thêm 1 ô số">+</button>'
+        + '</div></div>'
+        + '<div class="circle-wrap-grid" style="grid-template-columns:repeat(' + max + ',minmax(0,1fr));">' + cells + '</div>'
+        + '</div>';
+    }
     return FALLBACK_IELTS_CATEGORIES.map(function (category) {
       return { id: category.id, name: category.name };
     });
@@ -66,6 +183,18 @@
 
   var IELTS_CATEGORIES = getIeltsCategories();
   var IELTS_CATEGORY_KEY = 'journal-vocab-ielts-category';
+  var IELTS_COMPLETION_MAX_KEY = 'ielts-tracker-completion-max';
+  var IELTS_COMPLETION_ACTIVE_KEY = 'journal-vocab-ielts-completion-active';
+
+  var DEFAULT_IELTS_COMPLETION_MAX = {
+    cam: 21,
+    vol: 10,
+    youpass: 10,
+    simtest: 3,
+    actual: 6,
+    mock: 20,
+    practicec: 3
+  };
 
   var COLOR_PALETTE = [
     '#7F1D1D', '#EF4444', '#F97316', '#B4693E',
@@ -2079,6 +2208,7 @@
                 return '<button type="button" class="week-tab vocab-ielts-category' + (category.id === activeIeltsCategory ? ' active' : '') + '" data-vb="select-ielts-category" data-category="' + esc(category.id) + '">' + esc(category.name) + (count ? ' (' + count + ')' : '') + '</button>';
               }).join('')
             + '</div></div>'
+          + renderIeltsCompletionHtml()
           : '')
         + renderTablesAreaHtml(activeTab, visibleTables)
         + renderPosMenuHtml()
@@ -2435,6 +2565,18 @@
         mergeSelected = {};
         render();
       }
+    } else if (act === 'select-ielts-completion') {
+      setIeltsCompletionActive(actEl.getAttribute('data-category'), parseInt(actEl.getAttribute('data-number'), 10));
+      render();
+    } else if (act === 'inc-ielts-completion') {
+      adjustIeltsCompletionMax(actEl.getAttribute('data-category'), 1);
+      render();
+    } else if (act === 'dec-ielts-completion') {
+      var decCategory = actEl.getAttribute('data-category');
+      adjustIeltsCompletionMax(decCategory, -1);
+      var decMax = getIeltsCompletionMax(decCategory);
+      if (getIeltsCompletionActive(decCategory) > decMax) setIeltsCompletionActive(decCategory, decMax);
+      render();
     } else if (act === 'start-rename') {
       startRename(id);
     } else if (act === 'move-left') {

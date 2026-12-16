@@ -2969,11 +2969,11 @@
 .vocab-ielts-categories {
   margin-top: 14px;
   padding: 8px;
-  overflow-x: auto;
+  overflow: hidden;
 }
 
 .vocab-ielts-category-tabs {
-  min-width: max-content;
+  width: 100%;
   margin: 0;
   gap: 6px;
   flex-wrap: nowrap;
@@ -2981,9 +2981,11 @@
 }
 
 .vocab-ielts-category-tabs .vocab-ielts-category {
+  flex: 1 1 0;
+  min-width: 0;
   min-height: 40px;
-  padding: 7px 10px;
-  font-size: 15px;
+  padding: 7px 4px;
+  font-size: clamp(10px, 1.1vw, 15px);
   line-height: 1.2;
   white-space: nowrap;
 }
@@ -2994,11 +2996,21 @@
   border-color: var(--accent);
 }
 
+.vocab-ielts-completion {
+  margin-top: 14px;
+  padding: 14px;
+}
+
+.vocab-ielts-completion .circle-wrap-grid {
+  width: 100%;
+  gap: 6px;
+}
+
 @media (max-width: 700px) {
   .vocab-ielts-category-tabs .vocab-ielts-category {
-    min-height: 38px;
-    padding: 6px 9px;
-    font-size: 13px;
+    min-height: 36px;
+    padding: 6px 2px;
+    font-size: 10px;
   }
 }
 
