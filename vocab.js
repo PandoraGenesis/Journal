@@ -1379,10 +1379,16 @@
 
     var matchedAny = false;
     var processIndices = [];
+    var hasCanonicalVocabularyHeader = headers.some(function (header) {
+      var h = normalizeImportHeader(header);
+      return h === 'vocabulary' || h === 'tu vung' || h === 'vocab';
+    });
     for (var i = 0; i < headers.length; i++) {
       var h = normalizeImportHeader(headers[i]);
       var val = String(arr[i] == null ? '' : arr[i]).trim();
-      if (h === 'vocabulary' || h === 'tu vung' || h === 'vocab' || h === 'word') {
+      if (h === 'vocabulary' || h === 'tu vung' || h === 'vocab') {
+        row.vocabulary = val; matchedAny = true;
+      } else if (h === 'word' && !hasCanonicalVocabularyHeader) {
         row.vocabulary = val; matchedAny = true;
       } else if (h === 'phonetic' || h === 'ipa' || h === 'phien am') {
         row.phonetic = val; matchedAny = true;
