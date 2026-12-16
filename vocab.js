@@ -28,8 +28,8 @@
     { id: 'idiom',        name: 'Idiom',        color: '#06B6D4' }
   ];
 
-  var IELTS_CATEGORIES = [
-    { id: 'cambridge', name: 'Cambridge' },
+  var FALLBACK_IELTS_CATEGORIES = [
+    { id: 'cam', name: 'Cambridge' },
     { id: 'vol', name: 'VOL' },
     { id: 'youpass', name: 'YouPass Collect' },
     { id: 'simtest', name: 'Simulation Test' },
@@ -37,7 +37,144 @@
     { id: 'mock', name: 'Mock Test' },
     { id: 'practicec', name: 'Practice C' }
   ];
+
+  function getIeltsCategories() {
+    if (window.__ielts && Array.isArray(window.__ielts.ieltsCategories) && window.__ielts.ieltsCategories.length) {
+      return window.__ielts.ieltsCategories.filter(function (category) {
+        return category && typeof category.id === 'string' && typeof category.name === 'string' && category.id !== 'others';
+      }).map(function (category) {
+        return { id: category.id, name: category.name };
+      });
+    }
+
+    return FALLBACK_IELTS_CATEGORIES.map(function (category) {
+      return { id: category.id, name: category.name };
+    });
+  }
+
+  function getIeltsCompletionKey(categoryId) {
+    if (categoryId === 'youpass') return 'yplistening';
+    if (categoryId === 'vol') return 'volpaper';
+    return categoryId;
+  }
+
+  function getIeltsCompletionMax(categoryId) {
+    var key = getIeltsCompletionKey(categoryId);
+    try {
+      var saved = JSON.parse(localStorage.getItem(IELTS_COMPLETION_MAX_KEY) || '{}');
+      if (key === 'volpaper') {
+        if (typeof saved.volpaper === 'number') return saved.volpaper;
+        if (typeof saved.vol === 'number') return saved.vol;
+      }
+      if (typeof saved[key] === 'number') return saved[key];
+    } catch (e) { /* bỏ qua dữ liệu lỗi */ }
+    return DEFAULT_IELTS_COMPLETION_MAX[categoryId] || 10;
+  }
+
+  function adjustIeltsCompletionMax(categoryId, delta) {
+    var key = getIeltsCompletionKey(categoryId);
+    var saved = {};
+    try { saved = JSON.parse(localStorage.getItem(IELTS_COMPLETION_MAX_KEY) || '{}') || {}; } catch (e) { saved = {}; }
+    var current = getIeltsCompletionMax(categoryId);
+    var next = Math.max(1, current + delta);
+    saved[key] = next;
+    try { localStorage.setItem(IELTS_COMPLETION_MAX_KEY, JSON.stringify(saved)); } catch (e) { /* bỏ qua */ }
+  }
+
+  function getIeltsCompletionActive(categoryId) {
+    try {
+      var saved = JSON.parse(localStorage.getItem(IELTS_COMPLETION_ACTIVE_KEY) || '{}') || {};
+      var n = parseInt(saved[categoryId], 10);
+      if (n > 0) return n;
+    } catch (e) { /* bỏ qua */ }
+    return 1;
+  }
+
+  function setIeltsCompletionActive(categoryId, number) {
+    var saved = {};
+    try { saved = JSON.parse(localStorage.getItem(IELTS_COMPLETION_ACTIVE_KEY) || '{}') || {}; } catch (e) { saved = {}; }
+    saved[categoryId] = number;
+    try { localStorage.setItem(IELTS_COMPLETION_ACTIVE_KEY, JSON.stringify(saved)); } catch (e) { /* bỏ qua */ }
+  }
+
+  function getIeltsCompletionStatus(categoryId, number) {
+    var tab = state.tabs[findTabIndex('ielts')];
+    return {
+      done: !!(state.ieltsDone && state.ieltsDone[categoryId + ':' + number]),
+      hasData: !!tab && tab.tables.some(function (tbl) {
+        return tbl.ieltsCategory === categoryId && tbl.ieltsUnit === number && tbl.rows.some(rowHasWord);
+      })
+    };
+  }
+
+  function getIeltsUnit() {
+    return Math.min(getIeltsCompletionActive(activeIeltsCategory), getIeltsCompletionMax(activeIeltsCategory));
+  }
+
+  function renderIeltsActionsHtml() {
+    var unit = getIeltsUnit();
+    var category = IELTS_CATEGORIES.filter(function (c) { return c.id === activeIeltsCategory; })[0];
+    var done = getIeltsCompletionStatus(activeIeltsCategory, unit).done;
+    return '<div class="vol-actions">'
+      + '<button type="button" class="week-tab action-add" data-vb="create-table">+ Thêm bảng</button>'
+      + '<button type="button" class="week-tab action-end" data-vb="toggle-ielts-done">'
+      + (done ? 'Mở lại ' : 'Kết thúc ') + esc(category ? category.name : '') + ' ' + unit + '</button>'
+      + '</div>';
+  }
+
+  function renderIeltsCompletionHtml() {
+    var max = getIeltsCompletionMax(activeIeltsCategory);
+    var active = getIeltsCompletionActive(activeIeltsCategory);
+    if (active > max) active = max;
+    var cells = '';
+    for (var n = 1; n <= max; n++) {
+      var status = getIeltsCompletionStatus(activeIeltsCategory, n);
+      var fill = status.done
+        ? 'background:var(--success);border-color:var(--success);color:#fff;'
+        : status.hasData
+          ? 'background:var(--pending);border-color:var(--pending);color:#fff;'
+          : '';
+      cells += '<div class="summary-cell">'
+        + '<div class="summary-badge" data-vb="select-ielts-completion" data-category="' + esc(activeIeltsCategory) + '" data-number="' + n + '" style="cursor:pointer;' + fill + (n === active ? 'box-shadow:0 0 0 2px var(--accent);' : '') + '">'
+        + (status.done ? '✓' : n) + '</div></div>';
+    }
+    return '<div class="card week-summary vocab-ielts-completion">'
+      + '<div class="week-summary-head"><span style="color:var(--ink-muted)">Hoàn thành</span>'
+      + '<div style="display:flex;gap:6px;align-items:center;">'
+      + '<button type="button" class="completion-adjust-btn" data-vb="dec-ielts-completion" data-category="' + esc(activeIeltsCategory) + '" title="Bớt 1 ô số">−</button>'
+      + '<button type="button" class="completion-adjust-btn" data-vb="inc-ielts-completion" data-category="' + esc(activeIeltsCategory) + '" title="Thêm 1 ô số">+</button>'
+      + '</div></div>'
+      + '<div class="circle-wrap-grid" style="grid-template-columns:repeat(' + max + ',minmax(0,1fr));">' + cells + '</div>'
+      + '</div>';
+  }
+
+  function normalizeLegacyIeltsCategory(id) {
+    var legacy = {
+      cambridge: 'cam',
+      vol: 'vol',
+      youpass: 'youpass',
+      simtest: 'simtest',
+      actual: 'actual',
+      mock: 'mock',
+      practicec: 'practicec'
+    };
+    return legacy[id] || id || '';
+  }
+
+  var IELTS_CATEGORIES = getIeltsCategories();
   var IELTS_CATEGORY_KEY = 'journal-vocab-ielts-category';
+  var IELTS_COMPLETION_MAX_KEY = 'ielts-tracker-completion-max';
+  var IELTS_COMPLETION_ACTIVE_KEY = 'journal-vocab-ielts-completion-active';
+
+  var DEFAULT_IELTS_COMPLETION_MAX = {
+    cam: 21,
+    vol: 10,
+    youpass: 10,
+    simtest: 3,
+    actual: 6,
+    mock: 20,
+    practicec: 3
+  };
 
   var COLOR_PALETTE = [
     '#7F1D1D', '#EF4444', '#F97316', '#B4693E',
@@ -224,7 +361,8 @@
       columnWidths: columnWidths,
       hiddenColumns: hiddenColumns,
       collapsed: !!(tbl && tbl.collapsed),
-      ieltsCategory: (tbl && typeof tbl.ieltsCategory === 'string') ? tbl.ieltsCategory : ''
+      ieltsCategory: (tbl && typeof tbl.ieltsCategory === 'string') ? tbl.ieltsCategory : '',
+      ieltsUnit: (tbl && parseInt(tbl.ieltsUnit, 10) > 0) ? parseInt(tbl.ieltsUnit, 10) : 1
     };
   }
 
@@ -238,7 +376,10 @@
     if (t.id === 'ielts') {
       var validCategories = IELTS_CATEGORIES.map(function (category) { return category.id; });
       tables.forEach(function (table) {
-        if (validCategories.indexOf(table.ieltsCategory) === -1) table.ieltsCategory = 'cambridge';
+        var categoryId = normalizeLegacyIeltsCategory(table.ieltsCategory);
+        table.ieltsCategory = validCategories.indexOf(categoryId) !== -1
+          ? categoryId
+          : (IELTS_CATEGORIES[0] ? IELTS_CATEGORIES[0].id : '');
       });
     }
     return {
@@ -264,11 +405,11 @@
                 return value && arr.indexOf(value) === index;
               })
             : [];
-          return { tabs: tabs, customPosOptions: customPosOptions };
+          return { tabs: tabs, customPosOptions: customPosOptions, ieltsDone: parsed.ieltsDone || {} };
         }
       }
     } catch (e) { /* bỏ qua dữ liệu lỗi */ }
-    return { tabs: cloneDefaults(), customPosOptions: [] };
+    return { tabs: cloneDefaults(), customPosOptions: [], ieltsDone: {} };
   }
 
   function saveState() {
@@ -301,9 +442,10 @@
   function loadActiveIeltsCategory() {
     try {
       var saved = localStorage.getItem(IELTS_CATEGORY_KEY);
-      if (IELTS_CATEGORIES.some(function (category) { return category.id === saved; })) return saved;
+      var normalized = normalizeLegacyIeltsCategory(saved);
+      if (IELTS_CATEGORIES.some(function (category) { return category.id === normalized; })) return normalized;
     } catch (e) { /* bỏ qua */ }
-    return 'cambridge';
+    return IELTS_CATEGORIES[0] ? IELTS_CATEGORIES[0].id : '';
   }
 
   function saveActiveIeltsCategory(id) {
@@ -1049,7 +1191,7 @@
 
     var targetSelectHtml = '';
     var targetTables = tab.id === 'ielts'
-      ? tab.tables.filter(function (tb) { return tb.ieltsCategory === activeIeltsCategory; })
+      ? tab.tables.filter(function (tb) { return tb.ieltsCategory === activeIeltsCategory && tb.ieltsUnit === getIeltsUnit(); })
       : tab.tables;
     if (targetTables.length) {
       var options = '<option value=""' + (!targetTbl ? ' selected' : '') + '>+ Tạo bảng mới</option>'
@@ -1472,11 +1614,6 @@
     tbl.rows.forEach(function (row) { if (rowHasWord(row) && rowIsDue(row, today)) n++; });
     return n;
   }
-  function countDueAll() {
-    var n = 0;
-    state.tabs.forEach(function (tab) { tab.tables.forEach(function (tbl) { n += countDueInTable(tbl); }); });
-    return n;
-  }
   function shuffleArr(arr) {
     for (var i = arr.length - 1; i > 0; i--) {
       var j = Math.floor(Math.random() * (i + 1));
@@ -1584,8 +1721,7 @@
     Object.keys(lastReviewOpts).forEach(function (k) { opts[k] = lastReviewOpts[k]; });
     var items = collectReviewItems(scope);
     var st = reviewStats(items);
-    if (scope.type === 'today') opts.filter = 'due';
-    else if (!opts.filter || (opts.filter === 'due' && !st.due) || (opts.filter === 'incomplete' && !st.incomplete)) {
+    if (!opts.filter || (opts.filter === 'due' && !st.due) || (opts.filter === 'incomplete' && !st.incomplete)) {
       opts.filter = st.due ? 'due' : (st.incomplete ? 'incomplete' : 'all');
     }
     if (scope.type === 'table') {
@@ -1694,10 +1830,8 @@
         out.push(text);
       });
     }
-    var all = collectReviewItems({ type: 'all' });
-    take(all.filter(function (it) { return it.tbl === card.tbl; }));
-    if (out.length < want) take(all.filter(function (it) { return it.tab === card.tab && it.tbl !== card.tbl; }));
-    if (out.length < want) take(all.filter(function (it) { return it.tab !== card.tab; }));
+    var sameTable = collectReviewItems({ type: 'table', tid: card.tbl.id });
+    take(sameTable);
     return out;
   }
 
@@ -1779,13 +1913,12 @@
 
   function renderSetupHtml() {
     var o = review.opts;
-    var isToday = review.scope.type === 'today';
     var items = collectReviewItems(review.scope);
     var st = reviewStats(items);
     var planned = reviewPlannedCount();
-    var title = isToday ? 'Ôn hôm nay' : 'Ôn tập · ' + (review.scope.title || '');
+    var title = 'Ôn tập · ' + (review.scope.title || '');
     var h = '';
-    h += '<div class="vocab-rv-sub">' + (isToday ? 'Các từ đến hạn trong tất cả mục' : 'Chọn cách ôn cho bảng này') + '</div>';
+    h += '<div class="vocab-rv-sub">Chọn cách ôn cho bảng này</div>';
     h += '<div class="vocab-rv-stats">'
       + '<span class="vocab-rv-chip">Tổng <b>' + st.total + '</b></span>'
       + '<span class="vocab-rv-chip">Đến hạn <b>' + st.due + '</b></span>'
@@ -1794,14 +1927,12 @@
       + '</div>';
     h += '<div class="vocab-rv-group"><div class="vocab-rv-label">Chế độ</div>'
       + rvSeg('mode', [{ v: 'flash', t: 'Flashcard' }, { v: 'quiz', t: 'Quiz trắc nghiệm' }], o.mode) + '</div>';
-    if (!isToday) {
-      h += '<div class="vocab-rv-group"><div class="vocab-rv-label">Phạm vi</div>'
-        + rvSeg('filter', [
-          { v: 'due', t: 'Đến hạn (' + st.due + ')' },
-          { v: 'incomplete', t: 'Chưa hoàn thành (' + st.incomplete + ')' },
-          { v: 'all', t: 'Tất cả (' + st.total + ')' }
-        ], o.filter) + '</div>';
-    }
+    h += '<div class="vocab-rv-group"><div class="vocab-rv-label">Phạm vi</div>'
+      + rvSeg('filter', [
+        { v: 'due', t: 'Đến hạn (' + st.due + ')' },
+        { v: 'incomplete', t: 'Chưa hoàn thành (' + st.incomplete + ')' },
+        { v: 'all', t: 'Tất cả (' + st.total + ')' }
+      ], o.filter) + '</div>';
     if (o.mode === 'flash') {
       h += '<div class="vocab-rv-group"><div class="vocab-rv-label">Mặt trước của thẻ</div>'
         + rvSeg('dir', [{ v: 'wm', t: 'Từ → Nghĩa' }, { v: 'mw', t: 'Nghĩa → Từ' }], o.dir) + '</div>';
@@ -1891,11 +2022,11 @@
     var done = r.good + r.easy + r.again;
     var pct = done ? Math.round((r.good + r.easy) / done * 100) : 0;
     var today = todayStr(), tomorrow = addDaysStr(today, 1);
-    var dueNow = countDueAll(), dueTomorrow = 0;
-    state.tabs.forEach(function (tab) {
-      tab.tables.forEach(function (tbl) {
-        tbl.rows.forEach(function (row) { if (rowHasWord(row) && row.srs && row.srs.due === tomorrow) dueTomorrow++; });
-      });
+    var tableScopeItems = collectReviewItems(review.scope);
+    var dueNow = 0, dueTomorrow = 0;
+    tableScopeItems.forEach(function (it) {
+      if (rowIsDue(it.row, today)) dueNow++;
+      if (it.row.srs && it.row.srs.due === tomorrow) dueTomorrow++;
     });
     var missedRows = [];
     review.missed.forEach(function (c) { if (missedRows.indexOf(c) === -1) missedRows.push(c); });
@@ -1925,7 +2056,7 @@
     if (review.phase === 'setup') html = renderSetupHtml();
     else if (review.phase === 'summary') html = rvShell('Kết quả', renderSummaryHtml());
     else {
-      var t = review.scope.type === 'today' ? 'Ôn hôm nay' : 'Ôn tập · ' + (review.scope.title || '');
+      var t = 'Ôn tập · ' + (review.scope.title || '');
       html = rvShell(t, renderCardHtml());
     }
     reviewRootEl.innerHTML = html;
@@ -2006,11 +2137,10 @@
     var scrollEl = root.querySelector('.vocab-tabs-scroll');
     var prevScroll = scrollEl ? scrollEl.scrollLeft : 0;
     var activeTab = ensureActiveTab();
-    var dueAll = countDueAll();
     var visibleTables = activeTab ? activeTab.tables : [];
     if (activeTab && activeTab.id === 'ielts') {
       visibleTables = activeTab.tables.filter(function (tbl) {
-        return tbl.ieltsCategory === activeIeltsCategory;
+        return tbl.ieltsCategory === activeIeltsCategory && tbl.ieltsUnit === getIeltsUnit();
       });
     }
 
@@ -2046,7 +2176,6 @@
         + (visibleTables.length ? '<span class="vocab-panel-count">' + visibleTables.length + ' bảng</span>' : '')
         + '</div>'
         + '<div class="vocab-panel-actions">'
-        + '<button type="button" class="vocab-action-btn is-accent" data-vb="open-review-today"' + (dueAll ? '' : ' disabled') + ' title="' + (dueAll ? 'Ôn các từ đến hạn trong tất cả mục' : 'Hôm nay không còn từ nào đến hạn') + '">Ôn hôm nay (' + dueAll + ')</button>'
         + '<button type="button" class="vocab-action-btn is-accent" data-vb="create-table">+ Tạo bảng</button>'
         + '<button type="button" class="vocab-action-btn" data-vb="open-import" data-id="' + esc(activeTab.id) + '">Nhập dữ liệu</button>'
         + '<button type="button" class="vocab-action-btn" data-vb="start-rename" data-id="' + esc(activeTab.id) + '">Đổi tên</button>'
@@ -2056,12 +2185,13 @@
         + (activeTab.id === 'ielts'
           ? '<div class="card vocab-ielts-categories"><div class="week-tabs vocab-ielts-category-tabs">'
             + IELTS_CATEGORIES.map(function (category) {
-                var count = activeTab.tables.filter(function (tbl) { return tbl.ieltsCategory === category.id; }).length;
-                return '<button type="button" class="week-tab vocab-ielts-category' + (category.id === activeIeltsCategory ? ' active' : '') + '" data-vb="select-ielts-category" data-category="' + esc(category.id) + '">' + esc(category.name) + (count ? ' (' + count + ')' : '') + '</button>';
+                return '<button type="button" class="week-tab vocab-ielts-category' + (category.id === activeIeltsCategory ? ' active' : '') + '" data-vb="select-ielts-category" data-category="' + esc(category.id) + '">' + esc(category.name) + '</button>';
               }).join('')
             + '</div></div>'
+          + renderIeltsCompletionHtml()
           : '')
         + renderTablesAreaHtml(activeTab, visibleTables)
+        + (activeTab.id === 'ielts' ? renderIeltsActionsHtml() : '')
         + renderPosMenuHtml()
         + '</div>';
     }
@@ -2267,7 +2397,7 @@
     if (!tab) return;
     var tid = makeTableId();
     var categoryTableCount = tab.id === 'ielts'
-      ? tab.tables.filter(function (table) { return table.ieltsCategory === activeIeltsCategory; }).length
+      ? tab.tables.filter(function (table) { return table.ieltsCategory === activeIeltsCategory && table.ieltsUnit === getIeltsUnit(); }).length
       : tab.tables.length;
     tab.tables.push({
       id: tid,
@@ -2275,7 +2405,8 @@
       rows: [createEmptyRow()],
       columnWidths: {},
       hiddenColumns: {},
-      ieltsCategory: tab.id === 'ielts' ? activeIeltsCategory : ''
+      ieltsCategory: tab.id === 'ielts' ? activeIeltsCategory : '',
+      ieltsUnit: tab.id === 'ielts' ? getIeltsUnit() : 1
     });
     saveState();
     editingTableId = tid;
@@ -2289,7 +2420,7 @@
     if (idx === -1) return;
     var tab = state.tabs[idx];
     var categoryTableCount = tab.id === 'ielts'
-      ? tab.tables.filter(function (table) { return table.ieltsCategory === activeIeltsCategory; }).length
+      ? tab.tables.filter(function (table) { return table.ieltsCategory === activeIeltsCategory && table.ieltsUnit === getIeltsUnit(); }).length
       : tab.tables.length;
     menuState = null;
     posMenuState = null;
@@ -2333,7 +2464,8 @@
         rows: mappedRows,
         columnWidths: {},
         hiddenColumns: {},
-        ieltsCategory: tab.id === 'ielts' ? activeIeltsCategory : ''
+        ieltsCategory: tab.id === 'ielts' ? activeIeltsCategory : '',
+      ieltsUnit: tab.id === 'ielts' ? getIeltsUnit() : 1
       });
     }
 
@@ -2416,6 +2548,29 @@
         mergeSelected = {};
         render();
       }
+    } else if (act === 'select-ielts-completion') {
+      setIeltsCompletionActive(actEl.getAttribute('data-category'), parseInt(actEl.getAttribute('data-number'), 10));
+      render();
+    } else if (act === 'toggle-ielts-done') {
+      var doneKey = activeIeltsCategory + ':' + getIeltsUnit();
+      if (state.ieltsDone[doneKey]) delete state.ieltsDone[doneKey];
+      else state.ieltsDone[doneKey] = true;
+      saveState();
+      render();
+    } else if (act === 'inc-ielts-completion') {
+      adjustIeltsCompletionMax(actEl.getAttribute('data-category'), 1);
+      render();
+    } else if (act === 'dec-ielts-completion') {
+      var decCategory = actEl.getAttribute('data-category');
+      var lastStatus = getIeltsCompletionStatus(decCategory, getIeltsCompletionMax(decCategory));
+      var lastHasTable = state.tabs[findTabIndex('ielts')].tables.some(function (tbl) {
+        return tbl.ieltsCategory === decCategory && tbl.ieltsUnit === getIeltsCompletionMax(decCategory);
+      });
+      if (lastStatus.done || lastHasTable) return;
+      adjustIeltsCompletionMax(decCategory, -1);
+      var decMax = getIeltsCompletionMax(decCategory);
+      if (getIeltsCompletionActive(decCategory) > decMax) setIeltsCompletionActive(decCategory, decMax);
+      render();
     } else if (act === 'start-rename') {
       startRename(id);
     } else if (act === 'move-left') {
@@ -2478,8 +2633,6 @@
       }
     } else if (act === 'open-review') {
       openReview({ type: 'table', tid: tid });
-    } else if (act === 'open-review-today') {
-      openReview({ type: 'today' });
     } else if (act === 'toggle-collapse') {
       var colTab = ensureActiveTab();
       var colIdx = findTableIndex(colTab, tid);
@@ -3184,6 +3337,17 @@
       importModal = null;
       render();
     }
+  });
+
+  window.addEventListener('ielts-categories-changed', function () {
+    IELTS_CATEGORIES = getIeltsCategories();
+    var activeValid = IELTS_CATEGORIES.some(function (category) {
+      return category.id === activeIeltsCategory;
+    });
+    if (!activeValid) {
+      saveActiveIeltsCategory(IELTS_CATEGORIES[0] ? IELTS_CATEGORIES[0].id : '');
+    }
+    render();
   });
 
   render();

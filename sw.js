@@ -1,4 +1,4 @@
-const CACHE_NAME = 'english-journal-cache-v73';
+const CACHE_NAME = 'english-journal-cache-v80';
 const urlsToCache = [
   './',
   './index.html',
@@ -15,7 +15,7 @@ self.addEventListener('install', event => {
   self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(urlsToCache))
+      .then(cache => cache.addAll(urlsToCache.map(url => new Request(url, { cache: 'reload' }))))
   );
 });
 

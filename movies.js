@@ -7,6 +7,10 @@
   var KEY = 'ielts-tracker-movies';
   var IMG_W = 320, IMG_H = 180; /* ảnh nhỏ để dữ liệu đồng bộ không vượt giới hạn */
   var movies = [];
+  var GENRES = [
+    ['Hành động', '#0F9488'], ['Tình cảm', '#C13F68'], ['Hài', '#C08914'], ['Kinh dị', '#7F1D1D'],
+    ['Hoạt hình', '#6B54CC'], ['Viễn tưởng', '#0891B2'], ['Tâm lý', '#475569'], ['Phiêu lưu', '#16A34A'], ['Khác', '#B4693E']
+  ];
 
   try {
     var parsed = JSON.parse(localStorage.getItem(KEY) || '[]');
@@ -36,6 +40,26 @@
     return out;
   }
 
+  function summaryCardHtml(label, color, count) {
+    return '<div class="stat-card mv-stat"><div class="mv-stat-label">' + label + '</div>'
+      + '<div class="mv-stat-circle" style="border-color:' + color + ';color:' + color + '">' + count + '</div></div>';
+  }
+
+  function summaryHtml() {
+    return summaryCardHtml('Tổng', '#2F5DE3', movies.length) + GENRES.map(function (g) {
+      return summaryCardHtml(g[0], g[1], movies.filter(function (m) { return m.genre === g[0]; }).length);
+    }).join('');
+  }
+
+  function genreHtml(m, i) {
+    return '<select class="mv-genre" data-mv="genre" data-i="' + i + '" aria-label="Thể loại">'
+      + '<option value="">Chọn thể loại</option>'
+      + GENRES.map(function (g) {
+        return '<option value="' + g[0] + '"' + (m.genre === g[0] ? ' selected' : '') + '>' + g[0] + '</option>';
+      }).join('')
+      + '</select>';
+  }
+
   function cardHtml(m, i) {
     var img = m.img
       ? '<img src="' + esc(m.img) + '" alt="" />'
@@ -49,6 +73,7 @@
       + (m.img ? '<button type="button" class="mv-img-remove" data-mv="remove-img" data-i="' + i + '" title="Gỡ ảnh" aria-label="Gỡ ảnh">✕</button>' : '')
       + '</div>'
       + '<input type="text" class="mv-title" data-mv="title" data-i="' + i + '" value="' + esc(m.title) + '" placeholder="Tên phim" autocomplete="off" />'
+      + genreHtml(m, i)
       + '<div class="mv-date" role="group" aria-label="Ngày xem">'
       + '<input type="text" inputmode="numeric" maxlength="2" class="mv-d" data-mv="d" data-i="' + i + '" value="' + esc(m.d) + '" placeholder="DD" aria-label="Ngày" />'
       + '<span class="mv-sep">/</span>'
@@ -61,16 +86,16 @@
   }
 
   function render() {
-    var html = '<div class="mv-toolbar">'
-      + '<span class="mv-count">' + movies.length + ' phim</span>'
-      + '<button type="button" class="modal-btn modal-btn-primary" data-mv="add">+ Thêm phim</button>'
-      + '</div>';
+    var html = '<div class="mv-summary">' + summaryHtml() + '</div>';
     if (!movies.length) {
       html += '<div class="card section-empty"><div class="section-empty-title">Chưa có phim nào</div>'
         + '<p class="section-empty-text">Bấm “Thêm phim” để tạo ô đầu tiên.</p></div>';
     } else {
       html += '<div class="mv-grid">' + movies.map(cardHtml).join('') + '</div>';
     }
+    html += '<div class="mv-actions">'
+      + '<button type="button" class="week-tab action-add" data-mv="add">+ Thêm phim</button>'
+      + '</div>';
     root.innerHTML = html;
   }
 
@@ -122,7 +147,7 @@
     var act = t.getAttribute('data-mv');
     var i = parseInt(t.getAttribute('data-i'), 10);
     if (act === 'add') {
-      movies.push({ img: '', title: '', d: '', m: '', y: '', rating: 0 });
+      movies.push({ img: '', title: '', d: '', m: '', y: '', rating: 0, genre: '' });
       save(); render();
       var cards = root.querySelectorAll('.mv-card');
       var last = cards[cards.length - 1];
@@ -144,6 +169,16 @@
     }
   });
 
+  root.addEventListener('change', function (ev) {
+    var t = ev.target;
+    if (!t.getAttribute || t.getAttribute('data-mv') !== 'genre') return;
+    var i = parseInt(t.getAttribute('data-i'), 10);
+    if (!movies[i]) return;
+    movies[i].genre = t.value;
+    save();
+    root.querySelector('.mv-summary').innerHTML = summaryHtml();
+  });
+
   root.addEventListener('keydown', function (ev) {
     if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.getAttribute && ev.target.getAttribute('data-mv') === 'pick-img') {
       ev.preventDefault();
@@ -154,7 +189,7 @@
   root.addEventListener('input', function (ev) {
     var t = ev.target;
     var f = t.getAttribute && t.getAttribute('data-mv');
-    if (!f) return;
+    if (!f || f === 'genre') return;
     var i = parseInt(t.getAttribute('data-i'), 10);
     if (!movies[i]) return;
     if (f === 'title') {
@@ -220,7 +255,7 @@
           label: String(i + 1),
           title: m.title || '',
           date: date,
-          hay: fold(['STT ' + (i + 1), m.title || '', date, dateAlt, m.rating ? m.rating + ' sao' : ''].join(' ')),
+          hay: fold(['STT ' + (i + 1), m.title || '', m.genre || '', date, dateAlt, m.rating ? m.rating + ' sao' : ''].join(' ')),
           has: !!(m.title || m.img || date || m.rating)
         };
       });

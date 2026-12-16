@@ -503,7 +503,8 @@
       color: #fff;
     }
 
-    .completion-adjust-btn[data-action="dec-completion-max"]:hover {
+    .completion-adjust-btn[data-action="dec-completion-max"]:hover,
+    .completion-adjust-btn[data-vb="dec-ielts-completion"]:hover {
       background: var(--danger);
       border-color: var(--danger);
     }
@@ -2120,9 +2121,22 @@
 .mv-toolbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 12px;
   margin-bottom: 14px;
+}
+
+.mv-actions {
+  display: flex;
+  justify-content: center;
+  margin: 12px 0 20px;
+}
+
+.mv-actions .action-add {
+  flex: 0 0 auto;
+  min-width: 140px;
+  height: 38px;
+  text-align: center;
 }
 
 .mv-count {
@@ -2955,19 +2969,49 @@
 
 .vocab-ielts-categories {
   margin-top: 14px;
-  padding: 12px;
-  overflow-x: auto;
+  padding: 8px;
+  overflow: hidden;
 }
 
 .vocab-ielts-category-tabs {
-  min-width: max-content;
+  width: 100%;
   margin: 0;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+
+.vocab-ielts-category-tabs .vocab-ielts-category {
+  flex: 1 0 auto;
+  word-break: keep-all;
+  min-height: 40px;
+  padding: 7px 10px;
+  font-size: clamp(10px, 1.1vw, 15px);
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
 .vocab-ielts-category.active {
   background: var(--accent);
   color: #fff;
   border-color: var(--accent);
+}
+
+.vocab-ielts-completion {
+  margin-top: 14px;
+}
+
+.vocab-ielts-completion .circle-wrap-grid {
+  width: 100%;
+  gap: 6px;
+}
+
+@media (max-width: 700px) {
+  .vocab-ielts-category-tabs .vocab-ielts-category {
+    min-height: 36px;
+    padding: 6px 2px;
+    font-size: 10px;
+  }
 }
 
 .vocab-panel-empty {
@@ -4313,4 +4357,20 @@
   border: 1px solid rgba(220, 38, 38, .35);
   font-size: 12.5px;
   font-weight: 600;
+}
+
+.vocab-panel .vol-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+/* Tiêu đề cột: font có chân, đậm để tách khỏi nội dung */
+.vocab-table thead th,
+.vocab-table thead th.vocab-th-num {
+  font-family: 'Fraunces', serif;
+  font-weight: 700;
+  font-size: 15px;
 }
