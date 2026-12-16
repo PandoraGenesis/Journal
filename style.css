@@ -2977,15 +2977,15 @@
   width: 100%;
   margin: 0;
   gap: 6px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: stretch;
 }
 
 .vocab-ielts-category-tabs .vocab-ielts-category {
-  flex: 1 0 auto;
-  word-break: keep-all;
+  flex: 1 1 0;
+  min-width: 0;
   min-height: 40px;
-  padding: 7px 10px;
+  padding: 7px 4px;
   font-size: clamp(10px, 1.1vw, 15px);
   line-height: 1.2;
   white-space: nowrap;
@@ -2999,6 +2999,7 @@
 
 .vocab-ielts-completion {
   margin-top: 14px;
+  padding: 14px;
 }
 
 .vocab-ielts-completion .circle-wrap-grid {
