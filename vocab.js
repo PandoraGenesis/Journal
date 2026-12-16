@@ -686,14 +686,32 @@
     return out;
   }
 
+  function autoResizeCellTextarea(el) {
+    if (!el || el.tagName !== 'TEXTAREA') return;
+    el.style.height = 'auto';
+    el.style.height = Math.max(28, el.scrollHeight) + 'px';
+  }
+
+  function autoResizeAllCellTextareas(scopeEl) {
+    var container = scopeEl || root;
+    var areas = container.querySelectorAll('textarea.vocab-cell-input');
+    for (var i = 0; i < areas.length; i++) {
+      autoResizeCellTextarea(areas[i]);
+    }
+  }
+
   function applyAutoLookupToRowDom(tid, rowIdx, row) {
     var tr = root.querySelector('tr[data-tid="' + tid + '"][data-r="' + rowIdx + '"]');
     if (!tr) return;
     ['phonetic', 'definition', 'synonym', 'antonym'].forEach(function (field) {
       var el = tr.querySelector('[data-vb-field="' + field + '"]');
       if (el && document.activeElement !== el) {
-        if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') el.value = row[field];
-        else el.textContent = row[field];
+        if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
+          el.value = row[field];
+          autoResizeCellTextarea(el);
+        } else {
+          el.textContent = row[field];
+        }
       }
     });
   }
@@ -772,7 +790,7 @@
       ['phonetic', 'meaning', 'revision', 'definition', 'synonym', 'antonym', 'example'].forEach(function (f) {
         var el = tr.querySelector('[data-vb-field="' + f + '"]');
         if (el) {
-          if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') el.value = '';
+          if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') { el.value = ''; autoResizeCellTextarea(el); }
           else el.textContent = '';
         }
       });
@@ -1383,16 +1401,16 @@
 
           return '<tr data-tid="' + esc(tbl.id) + '" data-r="' + ri + '">'
             + idCellHtml
-            + '<td class="vocab-td-input"' + columnWidthStyle(tbl, 'vocabulary') + ' data-vb-col="vocabulary"><input type="text" class="vocab-cell-input vocab-cell-vocab" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="vocabulary" value="' + esc(r.vocabulary) + '" placeholder="Nhập từ…" autocomplete="off" /></td>'
-            + '<td class="vocab-td-input"' + columnWidthStyle(tbl, 'phonetic') + ' data-vb-col="phonetic"><input type="text" class="vocab-cell-input vocab-cell-ipa" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="phonetic" value="' + esc(r.phonetic) + '" placeholder="/ipa/" autocomplete="off" /></td>'
+            + '<td class="vocab-td-input"' + columnWidthStyle(tbl, 'vocabulary') + ' data-vb-col="vocabulary"><textarea rows="1" class="vocab-cell-input vocab-cell-vocab" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="vocabulary" placeholder="Nhập từ…" autocomplete="off">' + esc(r.vocabulary) + '</textarea></td>'
+            + '<td class="vocab-td-input"' + columnWidthStyle(tbl, 'phonetic') + ' data-vb-col="phonetic"><textarea rows="1" class="vocab-cell-input vocab-cell-ipa" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="phonetic" placeholder="/ipa/" autocomplete="off">' + esc(r.phonetic) + '</textarea></td>'
             + '<td class="vocab-td-pos"' + columnWidthStyle(tbl, 'pos') + ' data-vb-col="pos"><button type="button" class="vocab-pos-btn" data-vb="open-pos" data-tid="' + esc(tbl.id) + '" data-r="' + ri + '">' + renderPosCellHtml(r.pos) + '</button></td>'
-            + '<td class="vocab-td-input"' + columnWidthStyle(tbl, 'meaning') + ' data-vb-col="meaning"><input type="text" class="vocab-cell-input" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="meaning" value="' + esc(r.meaning) + '" placeholder="Nghĩa…" autocomplete="off" /></td>'
+            + '<td class="vocab-td-input"' + columnWidthStyle(tbl, 'meaning') + ' data-vb-col="meaning"><textarea rows="1" class="vocab-cell-input" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="meaning" placeholder="Nghĩa…" autocomplete="off">' + esc(r.meaning) + '</textarea></td>'
             + '<td class="vocab-td-area"' + columnWidthStyle(tbl, 'definition') + ' data-vb-col="definition"><div class="vocab-cell-area" contenteditable="true" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="definition" data-placeholder="English definition…">' + esc(r.definition) + '</div></td>'
             + '<td class="vocab-td-area"' + columnWidthStyle(tbl, 'synonym') + ' data-vb-col="synonym"><div class="vocab-cell-area" contenteditable="true" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="synonym" data-placeholder="Synonyms…">' + esc(r.synonym) + '</div></td>'
             + '<td class="vocab-td-area"' + columnWidthStyle(tbl, 'antonym') + ' data-vb-col="antonym"><div class="vocab-cell-area" contenteditable="true" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="antonym" data-placeholder="Antonyms…">' + esc(r.antonym) + '</div></td>'
             + '<td class="vocab-td-area"' + columnWidthStyle(tbl, 'example') + ' data-vb-col="example"><div class="vocab-cell-area" contenteditable="true" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="example" data-placeholder="Example sentence…">' + esc(r.example) + '</div></td>'
             + '<td class="vocab-td-word"' + columnWidthStyle(tbl, 'word') + ' data-vb-col="word" data-vb-word="' + ri + '">' + (r.meaning ? esc(r.meaning) : '<span class="vocab-check-empty">—</span>') + '</td>'
-            + '<td class="vocab-td-input"' + columnWidthStyle(tbl, 'revision') + ' data-vb-col="revision"><input type="text" class="vocab-cell-input" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="revision" value="' + esc(r.revision) + '" placeholder="Ôn lại từ…" autocomplete="off" /></td>'
+            + '<td class="vocab-td-input"' + columnWidthStyle(tbl, 'revision') + ' data-vb-col="revision"><textarea rows="1" class="vocab-cell-input" data-vb-tid="' + esc(tbl.id) + '" data-vb-r="' + ri + '" data-vb-field="revision" placeholder="Ôn lại từ…" autocomplete="off">' + esc(r.revision) + '</textarea></td>'
             + '<td class="vocab-td-check"' + columnWidthStyle(tbl, 'check') + ' data-vb-col="check" data-vb-check="' + ri + '">' + renderCheckBadgeHtml(r) + '</td>'
             + '<td class="vocab-td-proc"' + columnWidthStyle(tbl, 'process') + ' data-vb-col="process"><div class="vocab-proc-grid">' + ticksHtml + '</div></td>'
             + '<td class="vocab-td-pct"' + columnWidthStyle(tbl, 'pct') + ' data-vb-col="pct" data-vb-pct="' + ri + '">' + pct + '%</td>'
@@ -2221,6 +2239,7 @@
       + renderImportModalHtml();
 
     typesetDefinitions();
+    autoResizeAllCellTextareas();
 
     var newScrollEl = root.querySelector('.vocab-tabs-scroll');
     if (newScrollEl) newScrollEl.scrollLeft = prevScroll;
@@ -2917,6 +2936,7 @@
       if (tIdx === -1 || isNaN(r) || !curTab.tables[tIdx].rows[r]) return;
       var row = curTab.tables[tIdx].rows[r];
       var val = (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') ? t.value : t.textContent;
+      if (t.tagName === 'TEXTAREA') autoResizeCellTextarea(t);
       row[field] = val;
       saveState();
 
@@ -3012,12 +3032,12 @@
     for (var i = 0; i < cells.length; i++) {
       var cell = cells[i];
       var isHead = cell.tagName === 'TH';
-      var target = cell.querySelector('input.vocab-cell-input, .vocab-cell-area');
+      var target = cell.querySelector('input.vocab-cell-input, textarea.vocab-cell-input, .vocab-cell-area');
       var el = target || cell;
       var cs = window.getComputedStyle(el);
       ctx.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
       var lines;
-      if (target && target.tagName === 'INPUT') lines = [target.value || ''];
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) lines = String(target.value || '').split('\n');
       else if (target) lines = (target.innerText || target.textContent || '').split('\n');
       else if (isHead) { var lab = cell.querySelector('span'); lines = [lab ? lab.textContent : cell.textContent]; }
       else lines = [cell.textContent || ''];
@@ -3199,6 +3219,7 @@
       colResize.table.style.setProperty('--vocab-id-width', width + 'px');
     }
     syncTableWidths();
+    autoResizeAllCellTextareas(colResize.table);
   });
 
   document.addEventListener('pointerup', function () {
@@ -3269,14 +3290,18 @@
       return;
     }
 
-    if (ev.target && ev.target.getAttribute && ev.target.getAttribute('data-vb-field') === 'vocabulary' && ev.key === 'Enter') {
-      var tidV = ev.target.getAttribute('data-vb-tid');
-      var rV = parseInt(ev.target.getAttribute('data-vb-r'), 10);
-      if (tidV && !isNaN(rV)) {
-        var k = tidV + ':' + rV;
-        if (lookupTimers[k]) { clearTimeout(lookupTimers[k]); delete lookupTimers[k]; }
-        triggerRowLookup(tidV, rV, true);
+    if (ev.target && ev.target.tagName === 'TEXTAREA' && ev.target.classList && ev.target.classList.contains('vocab-cell-input') && ev.key === 'Enter' && !ev.shiftKey) {
+      ev.preventDefault();
+      if (ev.target.getAttribute('data-vb-field') === 'vocabulary') {
+        var tidV = ev.target.getAttribute('data-vb-tid');
+        var rV = parseInt(ev.target.getAttribute('data-vb-r'), 10);
+        if (tidV && !isNaN(rV)) {
+          var k = tidV + ':' + rV;
+          if (lookupTimers[k]) { clearTimeout(lookupTimers[k]); delete lookupTimers[k]; }
+          triggerRowLookup(tidV, rV, true);
+        }
       }
+      ev.target.blur();
       return;
     }
 
