@@ -1590,6 +1590,7 @@
 
   function prepareCard() {
     review.flipped = false;
+    review.flipAnimation = null;
     review.answered = null;
     review.q = null;
     var card = currentCard();
@@ -1814,12 +1815,18 @@
     var front = review.opts.dir === 'mw'
       ? '<div class="vocab-rv-prompt-text">' + fmt(row.meaning || row.definition || '(chưa có nghĩa)') + '</div>'
       : rvWordHtml(row);
-    h += '<div class="vocab-rv-card' + (review.flipped ? ' is-flipped' : '') + '" data-rv="flip">' + front;
-    if (review.flipped) {
-      h += '<hr class="vocab-rv-sep">' + (review.opts.dir === 'mw' ? rvWordHtml(row) : '') + rvDetailsHtml(row);
-    } else {
-      h += '<div class="vocab-rv-tap">Chạm để xem đáp án</div>';
-    }
+    var flipLabel = review.flipped ? 'Lật về mặt câu hỏi' : 'Lật để xem đáp án';
+    h += '<div class="vocab-rv-card' + (review.flipped ? ' is-flipped' : '')
+      + (review.flipAnimation ? ' ' + review.flipAnimation : '')
+      + '" data-rv="flip" role="button" tabindex="0" aria-label="' + flipLabel
+      + '" aria-pressed="' + (review.flipped ? 'true' : 'false') + '">'
+      + '<div class="vocab-rv-face vocab-rv-front" aria-hidden="' + (review.flipped ? 'true' : 'false') + '">'
+      + front + (!review.flipped ? '<div class="vocab-rv-tap">Chạm để xem đáp án</div>' : '')
+      + '</div>'
+      + '<div class="vocab-rv-face vocab-rv-back" aria-hidden="' + (review.flipped ? 'false' : 'true') + '">'
+      + (review.opts.dir === 'mw' ? rvWordHtml(row) : '')
+      + rvDetailsHtml(row)
+      + '</div>';
     h += '</div>';
     if (!review.flipped) {
       h += '<div class="vocab-rv-foot"><button type="button" class="vocab-rv-primary" data-rv="flip">Hiện đáp án</button></div>';
@@ -1876,6 +1883,7 @@
       html = rvShell(t, renderCardHtml());
     }
     reviewRootEl.innerHTML = html;
+    review.flipAnimation = null;
     if (window.MathJax && window.MathJax.typesetPromise) {
       window.MathJax.typesetPromise([reviewRootEl]).catch(function () { /* bỏ qua */ });
     }
@@ -1899,7 +1907,11 @@
     } else if (act === 'start') {
       startSession();
     } else if (act === 'flip') {
-      if (review.phase === 'card' && !review.flipped) { review.flipped = true; renderReview(); }
+      if (review.phase === 'card') {
+        review.flipped = !review.flipped;
+        review.flipAnimation = review.flipped ? 'is-flipping-to-back' : 'is-flipping-to-front';
+        renderReview();
+      }
     } else if (act === 'rate') {
       if (review.phase === 'card' && review.flipped) {
         rateCard(currentCard(), parseInt(el.getAttribute('data-r'), 10));
@@ -1932,9 +1944,12 @@
         ev.preventDefault();
         advance();
       }
-    } else if (!review.flipped) {
-      if (key === ' ' || key === 'Enter') { ev.preventDefault(); review.flipped = true; renderReview(); }
-    } else if (key === '1' || key === '2' || key === '3') {
+    } else if (key === ' ' || key === 'Enter') {
+      ev.preventDefault();
+      review.flipped = !review.flipped;
+      review.flipAnimation = review.flipped ? 'is-flipping-to-back' : 'is-flipping-to-front';
+      renderReview();
+    } else if (review.flipped && (key === '1' || key === '2' || key === '3')) {
       ev.preventDefault();
       rateCard(currentCard(), parseInt(key, 10));
       advance();
