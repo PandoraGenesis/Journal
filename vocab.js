@@ -1812,7 +1812,6 @@
       + '</div>'
       + '<div class="vocab-table-tools-right">'
       + '<button type="button" class="vocab-action-btn is-accent" data-vb="open-review" data-tid="' + esc(tbl.id) + '"' + (tbl.rows.length ? '' : ' disabled') + ' title="Flashcard và quiz cho bảng này">Ôn tập' + (dueInTbl ? ' (' + dueInTbl + ')' : '') + '</button>'
-      + '<button type="button" class="vocab-action-btn" data-vb="rename-table" data-tid="' + esc(tbl.id) + '">Đổi tựa đề</button>'
       + '<button type="button" class="vocab-action-btn" data-vb="open-import" data-id="' + esc(tab.id) + '" data-tid="' + esc(tbl.id) + '">Nhập dữ liệu</button>'
       + '<button type="button" class="vocab-action-btn is-danger" data-vb="delete-table" data-tid="' + esc(tbl.id) + '">Xóa bảng</button>'
       + '</div>'
