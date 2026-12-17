@@ -1,7 +1,7 @@
 /* Mục Vocabulary:
    - Thanh mục con kiểu sheet (thêm, xóa, đổi tên, đổi màu, sắp xếp).
    - Mỗi mục tạo được nhiều bảng và đổi tựa đề từng bảng.
-   - Cấu trúc 15 cột chuẩn: ID (tự động), Vocabulary, Phonetic (tự động IPA), Part of Speech (7 lựa chọn),
+   - Cấu trúc 15 cột chuẩn: ID (tự động), Vocabulary, Phonetic (tự động IPA), Part of Speech (8 lựa chọn),
      Meaning, Definition (tự động), Synonym (tự động), Antonym (tự động), Example, Word (= Meaning),
      Revision, Check (True/False), Process (10 ô tick), Complete (%), Bar (<40% đỏ, 40-80% vàng, >80% xanh lá).
    - Nhập dữ liệu từ file (.csv, .tsv, .txt, .xlsx) hoặc link Google Sheet.
@@ -188,6 +188,7 @@
     { value: 'Verb',         bg: '#EDE9FE', fg: '#6D28D9' },
     { value: 'Adjective',    bg: '#FEE2E2', fg: '#B91C1C' },
     { value: 'Adverb',       bg: '#ECFCCB', fg: '#3F6212' },
+    { value: 'Word family',  bg: '#CCFBF1', fg: '#0F766E' },
     { value: 'Idiom',        bg: '#FEF3C7', fg: '#92400E' },
     { value: 'Phrasal verb', bg: '#E5E7EB', fg: '#374151' },
     { value: 'Phrase',       bg: '#F87171', fg: '#111827' }
@@ -311,6 +312,7 @@
     if (low === 'v' || low === 'v.') return 'Verb';
     if (low === 'adj' || low === 'adj.') return 'Adjective';
     if (low === 'adv' || low === 'adv.') return 'Adverb';
+    if (low === 'wordfamily' || low === 'word-family') return 'Word family';
     if (low === 'phrasal' || low === 'phrase') return 'Phrase';
     return s;
   }
