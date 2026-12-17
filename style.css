@@ -3101,6 +3101,47 @@
   overflow: hidden;
 }
 
+.vocab-table-drag-handle {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  color: var(--ink-muted);
+  font-size: 13px;
+  line-height: 1;
+  letter-spacing: -4px;
+  padding-right: 4px;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.vocab-table-drag-handle:hover,
+.vocab-table-drag-handle:active {
+  background: rgba(47, 93, 227, .09);
+  color: var(--accent);
+}
+
+.vocab-table-drag-handle:active {
+  cursor: grabbing;
+}
+
+.vocab-table-card.is-dragging {
+  opacity: .45;
+}
+
+.vocab-table-card.is-drag-before {
+  box-shadow: 0 -3px 0 var(--accent);
+}
+
+.vocab-table-card.is-drag-after {
+  box-shadow: 0 3px 0 var(--accent);
+}
+
 .vocab-table-card-head {
   display: flex;
   align-items: center;

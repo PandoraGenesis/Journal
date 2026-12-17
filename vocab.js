@@ -246,6 +246,8 @@
   var mergeSelected = {};     /* { [rowIdx]: true } các dòng được chọn để gộp ID */
   var colResize = null;       /* { tid, col, table, startX, startWidth } */
   var columnMenuTid = null;   /* id bảng đang mở menu ẩn/hiện cột */
+  var draggedTableId = null;
+  var tableDragPointer = null;
 
   var VOCAB_COLUMNS = [
     { id: 'id', label: 'ID' },
@@ -1808,6 +1810,7 @@
     return '<div class="card vocab-table-card' + (isCollapsed ? ' is-collapsed' : '') + '" data-tid="' + esc(tbl.id) + '">'
       + '<div class="vocab-table-card-head">'
       + '<div class="vocab-table-title-wrap">'
+      + '<span class="vocab-table-drag-handle" draggable="true" data-vb-table-drag-handle data-tid="' + esc(tbl.id) + '" title="Giữ và kéo để đổi vị trí bảng" aria-label="Kéo để đổi vị trí bảng ' + esc(tbl.title) + '">⋮⋮</span>'
       + '<button type="button" class="vocab-collapse-btn" data-vb="toggle-collapse" data-tid="' + esc(tbl.id) + '" aria-expanded="' + (isCollapsed ? 'false' : 'true') + '" title="' + (isCollapsed ? 'Mở rộng bảng' : 'Thu gọn bảng') + '" aria-label="' + (isCollapsed ? 'Mở rộng bảng' : 'Thu gọn bảng') + '">' + (isCollapsed ? '▸' : '▾') + '</button>'
       + titleHtml
       + '<span class="vocab-panel-count">' + tbl.rows.length + ' từ</span>'
@@ -2877,6 +2880,132 @@
       render();
     }
   }
+
+  function clearTableDragMarkers() {
+    var cards = root.querySelectorAll('.vocab-table-card');
+    for (var i = 0; i < cards.length; i++) {
+      cards[i].classList.remove('is-dragging', 'is-drag-before', 'is-drag-after');
+    }
+  }
+
+  function markTableDropTarget(card, clientY) {
+    clearTableDragMarkers();
+    if (!card) return null;
+    var cards = root.querySelectorAll('.vocab-table-card');
+    for (var i = 0; i < cards.length; i++) {
+      if (cards[i].getAttribute('data-tid') === draggedTableId) {
+        cards[i].classList.add('is-dragging');
+        break;
+      }
+    }
+    var rect = card.getBoundingClientRect();
+    var position = clientY < rect.top + rect.height / 2 ? 'before' : 'after';
+    card.classList.add(position === 'before' ? 'is-drag-before' : 'is-drag-after');
+    return position;
+  }
+
+  function moveTable(sourceId, targetId, position) {
+    if (!sourceId || !targetId || sourceId === targetId) return false;
+    var tab = ensureActiveTab();
+    if (!tab) return false;
+    var sourceIndex = findTableIndex(tab, sourceId);
+    var targetIndex = findTableIndex(tab, targetId);
+    if (sourceIndex === -1 || targetIndex === -1) return false;
+
+    var moved = tab.tables.splice(sourceIndex, 1)[0];
+    targetIndex = findTableIndex(tab, targetId);
+    var insertIndex = targetIndex + (position === 'after' ? 1 : 0);
+    tab.tables.splice(insertIndex, 0, moved);
+    saveState();
+    render();
+    return true;
+  }
+
+  root.addEventListener('dragstart', function (ev) {
+    var handle = ev.target.closest ? ev.target.closest('[data-vb-table-drag-handle]') : null;
+    if (!handle) return;
+    draggedTableId = handle.getAttribute('data-tid');
+    if (ev.dataTransfer) {
+      ev.dataTransfer.effectAllowed = 'move';
+      ev.dataTransfer.setData('text/plain', draggedTableId);
+    }
+  });
+
+  root.addEventListener('dragover', function (ev) {
+    if (!draggedTableId) return;
+    var card = ev.target.closest ? ev.target.closest('.vocab-table-card[data-tid]') : null;
+    if (!card) return;
+    ev.preventDefault();
+    if (ev.dataTransfer) ev.dataTransfer.dropEffect = 'move';
+    card.setAttribute('data-vb-drop-position', markTableDropTarget(card, ev.clientY) || '');
+  });
+
+  root.addEventListener('dragleave', function (ev) {
+    var card = ev.target.closest ? ev.target.closest('.vocab-table-card[data-tid]') : null;
+    if (card) card.classList.remove('is-drag-before', 'is-drag-after');
+  });
+
+  root.addEventListener('drop', function (ev) {
+    if (!draggedTableId) return;
+    var card = ev.target.closest ? ev.target.closest('.vocab-table-card[data-tid]') : null;
+    if (!card) return;
+    ev.preventDefault();
+    var targetId = card.getAttribute('data-tid');
+    var position = markTableDropTarget(card, ev.clientY) || card.getAttribute('data-vb-drop-position') || 'before';
+    moveTable(draggedTableId, targetId, position);
+    draggedTableId = null;
+    clearTableDragMarkers();
+  });
+
+  root.addEventListener('dragend', function () {
+    draggedTableId = null;
+    clearTableDragMarkers();
+  });
+
+  root.addEventListener('pointerdown', function (ev) {
+    var handle = ev.target.closest ? ev.target.closest('[data-vb-table-drag-handle]') : null;
+    if (!handle || (ev.pointerType !== 'touch' && ev.pointerType !== 'pen')) return;
+    tableDragPointer = {
+      pointerId: ev.pointerId,
+      sourceId: handle.getAttribute('data-tid'),
+      targetId: null,
+      position: 'before',
+      active: false,
+      startX: ev.clientX,
+      startY: ev.clientY
+    };
+    draggedTableId = tableDragPointer.sourceId;
+  });
+
+  document.addEventListener('pointermove', function (ev) {
+    if (!tableDragPointer || ev.pointerId !== tableDragPointer.pointerId) return;
+    var dx = ev.clientX - tableDragPointer.startX;
+    var dy = ev.clientY - tableDragPointer.startY;
+    if (!tableDragPointer.active && Math.sqrt(dx * dx + dy * dy) < 6) return;
+    tableDragPointer.active = true;
+    ev.preventDefault();
+    var card = document.elementFromPoint(ev.clientX, ev.clientY);
+    card = card && card.closest ? card.closest('.vocab-table-card[data-tid]') : null;
+    tableDragPointer.targetId = card ? card.getAttribute('data-tid') : null;
+    tableDragPointer.position = card ? markTableDropTarget(card, ev.clientY) : 'before';
+  }, { passive: false });
+
+  document.addEventListener('pointerup', function (ev) {
+    if (!tableDragPointer || ev.pointerId !== tableDragPointer.pointerId) return;
+    if (tableDragPointer.active && tableDragPointer.targetId) {
+      moveTable(tableDragPointer.sourceId, tableDragPointer.targetId, tableDragPointer.position);
+    }
+    tableDragPointer = null;
+    draggedTableId = null;
+    clearTableDragMarkers();
+  });
+
+  document.addEventListener('pointercancel', function (ev) {
+    if (!tableDragPointer || ev.pointerId !== tableDragPointer.pointerId) return;
+    tableDragPointer = null;
+    draggedTableId = null;
+    clearTableDragMarkers();
+  });
 
   root.addEventListener('click', function (ev) {
     var actEl = ev.target.closest ? ev.target.closest('[data-vb]') : null;
