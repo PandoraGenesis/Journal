@@ -25,9 +25,6 @@
       btn.classList.toggle('active', on);
       btn.setAttribute('aria-selected', on ? 'true' : 'false');
     });
-    /* Nút ⚙ (mục tiêu band) chỉ dành cho IELTS */
-    var goalsBtn = document.querySelector('[data-action="open-goals"]');
-    if (goalsBtn) goalsBtn.style.display = name === 'ielts' ? '' : 'none';
     if (persist) {
       try { localStorage.setItem(NAV_KEY, name); } catch (e) { /* bỏ qua */ }
     }

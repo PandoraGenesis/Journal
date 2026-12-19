@@ -4729,3 +4729,41 @@
   opacity: 0.32;
   cursor: default;
 }
+/* ===== Sửa trực tiếp band hiện tại / mục tiêu trên thẻ "Tiến độ hiện tại" ===== */
+.goal-hint {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.goal-inline {
+  box-sizing: content-box;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  border-bottom: 1.5px dashed transparent;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font-family: 'JetBrains Mono', monospace;
+  text-align: left;
+  outline: none;
+  -moz-appearance: textfield;
+  appearance: textfield;
+  transition: border-color .15s ease, background .15s ease;
+}
+
+.goal-inline::-webkit-inner-spin-button,
+.goal-inline::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.goal-inline-cur { width: 3.2ch; font-size: 22px; font-weight: 600; }
+.goal-inline-tgt { width: 3.2ch; font-size: 13px; color: var(--ink-muted); }
+
+.stat-card:hover .goal-inline { border-bottom-color: var(--border-strong, #B4C0D6); }
+.goal-inline:hover { background: var(--inset); }
+.goal-inline:focus { border-bottom: 1.5px solid var(--accent); background: var(--inset); }
+

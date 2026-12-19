@@ -2060,8 +2060,11 @@ const SKILLS = [
 
         return '<div class="stat-card" style="border-top-color:' + s.color + '; display:flex; flex-direction:column; justify-content:center;">'
           + '<div class="stat-label">' + s.label + '</div>'
-          + '<div class="stat-value-row"><span class="stat-value">' + curVal.toFixed(1) + '</span>'
-          + '<span class="stat-target">/ ' + s.target.toFixed(1) + '</span></div>'
+          + '<div class="stat-value-row">'
+          + '<input type="number" min="0" max="9" step="0.5" inputmode="decimal" class="goal-inline goal-inline-cur" data-goal-key="' + s.key + '" data-goal-kind="baseline" value="' + curVal.toFixed(1) + '" title="Band hiện tại của ' + s.label + ' (bấm để sửa)" aria-label="Band hiện tại ' + s.label + '" />'
+          + '<span class="stat-target">/</span>'
+          + '<input type="number" min="0" max="9" step="0.5" inputmode="decimal" class="goal-inline goal-inline-tgt" data-goal-key="' + s.key + '" data-goal-kind="target" value="' + s.target.toFixed(1) + '" title="Band mục tiêu của ' + s.label + ' (bấm để sửa)" aria-label="Band mục tiêu ' + s.label + '" />'
+          + '</div>'
           + '</div>';
       }).join('');
       html += '<div class="stat-card" style="border-top-color:var(--accent-bright); display:flex; flex-direction:column; justify-content:center;">'
@@ -2072,17 +2075,25 @@ const SKILLS = [
       grid.innerHTML = html;
     }
 
-    function renderGoalRows() {
-      const html = SKILLS.map((s, i) =>
-        '<div class="goal-row" style="border-left-color:' + s.color + ';">'
-        + '<div class="goal-row-label">' + s.label + '</div>'
-        + '<div class="goal-row-fields">'
-        + '<label class="goal-field"><span>Hiện tại</span><input type="number" min="0" max="9" step="0.5" class="goal-input" data-goal-idx="' + i + '" data-goal-kind="baseline" value="' + s.baseline.toFixed(1) + '" /></label>'
-        + '<label class="goal-field"><span>Mục tiêu</span><input type="number" min="0" max="9" step="0.5" class="goal-input" data-goal-idx="' + i + '" data-goal-kind="target" value="' + s.target.toFixed(1) + '" /></label>'
-        + '</div></div>'
-      ).join('');
-      document.getElementById('goal-rows').innerHTML = html;
-    }
+    /* Sửa trực tiếp band hiện tại / mục tiêu ngay trên thẻ "Tiến độ hiện tại" */
+    document.addEventListener('change', (ev) => {
+      const inp = ev.target.closest ? ev.target.closest('.goal-inline') : null;
+      if (!inp) return;
+      const skill = SKILLS.find((s) => s.key === inp.dataset.goalKey);
+      const kind = inp.dataset.goalKind;
+      if (!skill || (kind !== 'baseline' && kind !== 'target')) return;
+      let v = parseFloat(String(inp.value).replace(',', '.'));
+      if (isNaN(v)) v = skill[kind];
+      skill[kind] = Math.max(0, Math.min(9, Math.round(v * 2) / 2));
+      saveSkillGoals();
+      renderAll();
+    });
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter' && ev.target.classList && ev.target.classList.contains('goal-inline')) ev.target.blur();
+    });
+    document.addEventListener('focusin', (ev) => {
+      if (ev.target.classList && ev.target.classList.contains('goal-inline')) ev.target.select();
+    });
 
     function aggregateSkillAverages(kind) {
       const sums = {}, counts = {};
@@ -3501,32 +3512,6 @@ const SKILLS = [
         weekLabelOverrides[week] = newLabel;
         saveWeekLabels();
         wrap.innerHTML = '<p class="week-caption" data-action="edit-week-caption" data-week="' + week + '">' + escapeHtml(newLabel) + '</p>';
-      } else if (t.dataset.action === 'open-goals') {
-        renderGoalRows();
-        document.getElementById('goals-modal-overlay').style.display = 'flex';
-      } else if (t.dataset.action === 'close-goals') {
-        document.getElementById('goals-modal-overlay').style.display = 'none';
-      } else if (t.dataset.action === 'save-goals') {
-        const inputs = document.querySelectorAll('.goal-input');
-        inputs.forEach((inp) => {
-          const idx = parseInt(inp.dataset.goalIdx, 10);
-          const kind = inp.dataset.goalKind;
-          let v = parseFloat(inp.value);
-          if (isNaN(v)) v = SKILLS[idx][kind];
-          v = Math.max(0, Math.min(9, Math.round(v * 2) / 2));
-          SKILLS[idx][kind] = v;
-        });
-        saveSkillGoals();
-        document.getElementById('goals-modal-overlay').style.display = 'none';
-        renderAll();
-      } else if (t.dataset.action === 'reset-goals') {
-        SKILLS.forEach((s, i) => {
-          s.baseline = DEFAULT_SKILL_GOALS[i].baseline;
-          s.target = DEFAULT_SKILL_GOALS[i].target;
-        });
-        saveSkillGoals();
-        renderGoalRows();
-        renderAll();
       } else if (t.dataset.action === 'noop') {
         /* clicks inside modal panel that shouldn't close it */
       } else if (t.dataset.action === 'scroll-to-test') {
