@@ -4729,6 +4729,272 @@
   opacity: 0.32;
   cursor: default;
 }
+
+/* ===== Mục Home: bảng số liệu thống kê tổng hợp ===== */
+.hm-title-row,
+.hm-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 10px;
+}
+
+.hm-sec-head { margin-top: 30px; }
+
+.hm-today {
+  font-size: 12px;
+  color: var(--ink-muted);
+  text-transform: capitalize;
+}
+
+.hm-go {
+  flex-shrink: 0;
+  white-space: nowrap;
+  padding: 4px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--accent);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease;
+}
+
+.hm-go:hover { background: var(--accent); color: #fff; }
+
+.hm-hero {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.hm-hero-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-top: 5px solid var(--c, var(--accent));
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgba(22, 35, 61, .05);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+
+.hm-hero-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(22, 35, 61, .12);
+}
+
+.hm-hero-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.hm-hero-value small {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.hm-hero-lines {
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--ink-muted);
+}
+
+.hm-skill-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.hm-skill-grid.hm-grid4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.hm-skill-grid.hm-grid3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.hm-skill { display: flex; flex-direction: column; padding: 14px; }
+.hm-skill-line { margin-top: 8px; font-size: 12px; color: var(--ink); }
+.hm-skill-sub { margin-top: 3px; font-size: 11px; color: var(--ink-muted); line-height: 1.4; }
+.hm-value-sm { font-size: 16px !important; line-height: 1.5; }
+
+.hm-card { padding: 14px; margin-bottom: 14px; }
+
+.hm-card-title {
+  margin-bottom: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.hm-table-wrap { overflow-x: auto; }
+
+.hm-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.hm-table th {
+  padding: 6px 8px;
+  border-bottom: 2px solid var(--border);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .05em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ink-muted);
+}
+
+.hm-table td {
+  padding: 9px 8px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.hm-table tbody tr:last-child td { border-bottom: none; }
+.hm-table .hm-num { text-align: right; font-family: 'JetBrains Mono', monospace; }
+.hm-table th.hm-num { font-family: 'Inter', sans-serif; }
+.hm-name { font-weight: 600; white-space: nowrap; }
+.hm-total td { border-top: 2px solid var(--border); font-weight: 700; background: var(--inset); }
+.hm-muted { color: var(--ink-muted); }
+.hm-good { color: var(--success); font-weight: 700; }
+.hm-low { color: var(--danger); font-weight: 700; }
+
+.hm-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 7px;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+.hm-bar {
+  flex: 1 1 auto;
+  min-width: 56px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--inset);
+}
+
+.hm-bar > span { display: block; height: 100%; border-radius: 999px; }
+
+.hm-prog { display: flex; align-items: center; gap: 8px; min-width: 130px; }
+.hm-prog-txt { flex: 0 0 104px; font-size: 12px; text-align: right; color: var(--ink-muted); white-space: nowrap; }
+.hm-prog-txt em { font-style: normal; color: #B7791F; }
+
+.hm-note {
+  margin-top: 10px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+.hm-stack {
+  display: flex;
+  height: 14px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--inset);
+}
+
+.hm-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.hm-legend .hm-dot { margin-right: 5px; }
+
+.hm-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 120px;
+  padding-top: 14px;
+}
+
+.hm-col {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  height: 100%;
+  min-width: 0;
+}
+
+.hm-col-bar {
+  display: block;
+  width: 100%;
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  background: var(--accent-bright);
+}
+
+.hm-col-bar.is-today { background: var(--accent); }
+.hm-col-n { font-size: 10px; line-height: 14px; color: var(--ink-muted); }
+.hm-col-l { margin-top: 4px; font-size: 9px; line-height: 1; color: var(--ink-muted); white-space: nowrap; }
+
+.hm-two {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.hm-two > .hm-card { margin-bottom: 0; }
+.hm-stack-col { display: flex; flex-direction: column; gap: 14px; }
+.hm-stack-col .hm-card { margin-bottom: 0; }
+.hm-two { margin-bottom: 14px; }
+
+.hm-dist { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.hm-dist-l { width: 28px; flex-shrink: 0; font-size: 12px; color: var(--ink-muted); }
+.hm-dist-n { width: 22px; flex-shrink: 0; font-family: 'JetBrains Mono', monospace; font-size: 12px; text-align: right; }
+
+.hm-top { margin: 0; padding: 0; list-style: none; }
+.hm-top li { padding: 8px 0; border-bottom: 1px solid var(--border); }
+.hm-top li:last-child { border-bottom: none; }
+.hm-top-title { display: block; font-size: 14px; font-weight: 600; }
+.hm-top-meta { display: block; margin-top: 2px; font-size: 12px; color: var(--ink-muted); }
+.hm-stars { color: #EAB308; letter-spacing: 1px; }
+
+.hm-empty {
+  padding: 22px 16px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+@media (max-width: 640px) {
+  .hm-hero { grid-template-columns: 1fr; }
+  .hm-skill-grid,
+  .hm-skill-grid.hm-grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hm-skill-grid.hm-grid3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hm-two { grid-template-columns: 1fr; }
+  .hm-col-n { display: none; }
+  .hm-col:nth-child(even) .hm-col-l { visibility: hidden; }
+  .hm-go { white-space: nowrap; }
+}
+
 /* ===== Sửa trực tiếp band hiện tại / mục tiêu trên thẻ "Tiến độ hiện tại" ===== */
 .goal-hint {
   text-transform: none;
