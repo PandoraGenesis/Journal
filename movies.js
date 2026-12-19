@@ -95,7 +95,7 @@
       : '<div class="mv-img-empty"><span class="mv-img-plus">+</span><span>Tải ảnh lên</span><span class="mv-img-paste">Ctrl+V hoặc kéo thả ảnh</span></div>';
     return '<div class="card mv-card' + (m.collapsed ? ' is-collapsed' : '') + '" data-i="' + i + '">'
       + '<div class="mv-head">'
-      + '<span class="mv-stt">' + (i + 1) + '</span>'
+      + '<input type="text" inputmode="numeric" maxlength="4" class="mv-stt" data-mv="stt" data-i="' + i + '" value="' + (i + 1) + '" title="Sửa số thứ tự để chuyển phim sang vị trí đó" aria-label="Số thứ tự" autocomplete="off" />'
       + '<div class="mv-head-actions">'
       + '<button type="button" class="mv-collapse" data-mv="collapse" data-i="' + i + '" title="' + (m.collapsed ? 'Mở rộng phim' : 'Thu gọn phim') + '" aria-label="' + (m.collapsed ? 'Mở rộng phim' : 'Thu gọn phim') + '">' + (m.collapsed ? '▸' : '▾') + '</button>'
       + '<button type="button" class="mv-del" data-mv="delete" data-i="' + i + '" title="Xóa phim này" aria-label="Xóa phim">✕</button>'
@@ -262,8 +262,33 @@
     }
   });
 
+  /* Sửa số thứ tự: phim được chuyển tới vị trí mới, các phim còn lại dồn theo và số thứ tự đánh lại từ 1 */
+  function moveMovie(from, toPos) {
+    var to = Math.min(movies.length, Math.max(1, toPos)) - 1;
+    if (to === from) return from;
+    var item = movies.splice(from, 1)[0];
+    movies.splice(to, 0, item);
+    save(); render();
+    setPasteTarget(to);
+    var card = root.querySelector('.mv-card[data-i="' + to + '"]');
+    if (card) {
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      card.classList.add('search-flash');
+      setTimeout(function () { card.classList.remove('search-flash'); }, 2000);
+    }
+    return to;
+  }
+
   root.addEventListener('change', function (ev) {
     var t = ev.target;
+    if (t.getAttribute && t.getAttribute('data-mv') === 'stt') {
+      var from = parseInt(t.getAttribute('data-i'), 10);
+      var v = parseInt(t.value, 10);
+      if (!movies[from]) return;
+      if (isNaN(v)) { t.value = from + 1; return; }
+      moveMovie(from, v);
+      return;
+    }
     if (!t.getAttribute || t.getAttribute('data-mv') !== 'genre') return;
     var i = parseInt(t.getAttribute('data-i'), 10);
     if (!movies[i]) return;
@@ -273,6 +298,11 @@
   });
 
   root.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter' && ev.target.getAttribute && ev.target.getAttribute('data-mv') === 'stt') {
+      ev.preventDefault();
+      ev.target.blur();
+      return;
+    }
     if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.getAttribute && ev.target.getAttribute('data-mv') === 'pick-img') {
       ev.preventDefault();
       openPicker(parseInt(ev.target.getAttribute('data-i'), 10));
@@ -280,6 +310,7 @@
   });
 
   root.addEventListener('focusin', function (ev) {
+    if (ev.target.getAttribute && ev.target.getAttribute('data-mv') === 'stt' && ev.target.select) ev.target.select();
     var card = ev.target.closest ? ev.target.closest('.mv-card[data-i]') : null;
     if (card) setPasteTarget(parseInt(card.getAttribute('data-i'), 10));
   });
@@ -316,6 +347,11 @@
     if (!f || f === 'genre') return;
     var i = parseInt(t.getAttribute('data-i'), 10);
     if (!movies[i]) return;
+    if (f === 'stt') {
+      var only = t.value.replace(/\D/g, '');
+      if (only !== t.value) t.value = only;
+      return;
+    }
     if (f === 'title') {
       movies[i].title = t.value;
     } else if (f === 'd' || f === 'm' || f === 'y') {

@@ -2378,7 +2378,15 @@
   border: 1px solid var(--border);
   border-radius: 999px;
   padding: 2px 7px;
+  font-family: inherit;
+  width: 3.2em;
+  cursor: text;
+  outline: none;
+  transition: border-color .15s ease, box-shadow .15s ease;
 }
+
+.mv-stt:hover { border-color: var(--accent); }
+.mv-stt:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(47, 93, 227, .15); background: var(--surface); }
 
 .mv-del, .mv-img-remove {
   border: 0;
