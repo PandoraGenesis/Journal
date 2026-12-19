@@ -5013,9 +5013,11 @@
 .hm-dist-l { width: 28px; flex-shrink: 0; font-size: 12px; color: var(--ink-muted); }
 .hm-dist-n { width: 22px; flex-shrink: 0; font-family: 'JetBrains Mono', monospace; font-size: 12px; text-align: right; }
 
-.hm-top { margin: 0; padding: 0; list-style: none; }
-.hm-top li { padding: 8px 0; border-bottom: 1px solid var(--border); }
-.hm-top li:last-child { border-bottom: none; }
+.hm-top { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
+.hm-top li { padding: 8px 0; border-bottom: 1px solid var(--border); min-width: 0; }
+.hm-top li:last-child,
+.hm-top li:nth-last-child(2):nth-child(odd) { border-bottom: none; }
+.hm-top-title { overflow-wrap: anywhere; }
 .hm-top-title { display: block; font-size: 14px; font-weight: 600; }
 .hm-top-meta { display: block; margin-top: 2px; font-size: 12px; color: var(--ink-muted); }
 .hm-stars { color: #EAB308; letter-spacing: 1px; }
