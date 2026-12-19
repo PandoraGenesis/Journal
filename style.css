@@ -2211,17 +2211,39 @@
 }
 
 @container (max-width: 800px) {
-  .sh-nav__brand-text { display: none; } /* chỉ còn logo tròn, như VNFinder trên màn hình nhỏ */
+  /* Chữ STUDY JOURNAL chỉ hiện khi đã đăng nhập (nút tròn avatar hẹp hơn nút Đăng nhập), và nhỏ lại cho vừa một hàng */
+  .sh-nav__brand { gap: 6px; }
+  .sh-nav__brand-text { display: none; font-size: 12px; letter-spacing: .02em; }
+  .sh-nav:has(.top-avatar-btn) .sh-nav__brand-text { display: block; }
+  .sh-nav__inner { padding-inline: 10px; gap: 4px; }
+  .sh-nav__actions { padding-left: 6px; gap: 4px; }
+  .sh-nav .top-btn { padding: 5px 8px; font-size: 12px; }
+}
+
+@container (min-width: 661px) and (max-width: 800px) {
+  /* đã đăng nhập: có chữ STUDY JOURNAL nên tab phải gọn hơn một chút để avatar không bị đẩy ra ngoài */
+  .sh-nav:has(.top-avatar-btn) .sh-tab { padding: 6px 6px; }
+  .sh-nav:has(.top-avatar-btn) .sh-nav__tabs { gap: 0; }
+  .sh-nav:has(.top-avatar-btn) .sh-nav__actions { border-left: none; }
+}
+
+@container (max-width: 560px) {
+  .sh-nav__brand-text,
+  .sh-nav:has(.top-avatar-btn) .sh-nav__brand-text { display: none; } /* chỉ còn logo tròn, như VNFinder trên màn hình nhỏ */
 }
 
 /* Màn hình vừa (khoảng 840-990px thật): giữ icon, chỉ thu gọn đệm cho vừa 1 hàng */
 @container (max-width: 660px) {
-  .sh-tab { padding: 6px 7px; font-size: 13px; gap: 4px; }
+  .sh-tab { padding: 6px 5px; font-size: 13px; gap: 3px; }
   .sh-tab__icon { width: 13px; height: 13px; }
   .sh-nav__tabs { gap: 0; }
+  .sh-nav__brand-text { font-size: 11.5px; }
+  .sh-nav__inner { padding-inline: 8px; }
+  .sh-nav__actions { margin-left: 0; padding-left: 4px; border-left: none; }
+  .sh-nav .top-btn { padding: 5px 7px; }
 }
 
-@container (max-width: 596px) {
+@container (max-width: 588px) {
   .sh-tab__icon { display: none; }
 }
 
