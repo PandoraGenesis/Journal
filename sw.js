@@ -6,6 +6,7 @@ const urlsToCache = [
   './app.js',
   './sections.js',
   './home.js',
+  './sat.js',
   './vocab.js',
   './movies.js',
   './logo.png',

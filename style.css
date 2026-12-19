@@ -340,7 +340,9 @@
 
     /* Tất cả tab luôn nằm trên 1 hàng và nằm gọn trong khung: chữ co theo bề rộng khung
        (khung quá hẹp, ví dụ điện thoại nhỏ, thì mới kéo ngang) */
-    #main-tabs.week-tabs {
+    #main-tabs.week-tabs,
+    #sat-others-tabs.week-tabs ,
+    #sat-tabs.week-tabs {
       container-type: inline-size;
       flex-wrap: nowrap;
       gap: 0.8%;
@@ -349,16 +351,22 @@
       scrollbar-width: none;
     }
 
-    #main-tabs.week-tabs::-webkit-scrollbar {
+    #main-tabs.week-tabs::-webkit-scrollbar,
+    #sat-others-tabs.week-tabs::-webkit-scrollbar ,
+    #sat-tabs.week-tabs::-webkit-scrollbar {
       display: none;
     }
 
-    #main-tabs.week-tabs .week-tab-wrap {
+    #main-tabs.week-tabs .week-tab-wrap,
+    #sat-others-tabs.week-tabs .week-tab-wrap ,
+    #sat-tabs.week-tabs .week-tab-wrap {
       flex: 1 0 auto;
       min-width: 0;
     }
 
-    #main-tabs.week-tabs .week-tab {
+    #main-tabs.week-tabs .week-tab,
+    #sat-others-tabs.week-tabs .week-tab ,
+    #sat-tabs.week-tabs .week-tab {
       flex: 1 0 auto;
       min-width: 0;
       padding: 12px 0.5em;
@@ -1869,18 +1877,24 @@
 
 /* Điện thoại: cả 8 tab nằm gọn trong 1 hàng, chữ nhỏ lại và được xuống dòng trong từng nút */
 @media(max-width:640px) {
-  #main-tabs.week-tabs {
+  #main-tabs.week-tabs,
+  #sat-others-tabs.week-tabs ,
+  #sat-tabs.week-tabs {
     overflow: visible;
     padding: 8px 0 6px;
     gap: 3px;
   }
 
-  #main-tabs.week-tabs .week-tab-wrap {
+  #main-tabs.week-tabs .week-tab-wrap,
+  #sat-others-tabs.week-tabs .week-tab-wrap ,
+  #sat-tabs.week-tabs .week-tab-wrap {
     flex: 1 1 0;
     min-width: 0;
   }
 
-  #main-tabs.week-tabs .week-tab {
+  #main-tabs.week-tabs .week-tab,
+  #sat-others-tabs.week-tabs .week-tab ,
+  #sat-tabs.week-tabs .week-tab {
     flex: 1 1 auto;
     min-width: 0;
     padding: 8px 2px;
@@ -5033,3 +5047,128 @@
 .goal-inline:hover { background: var(--inset); }
 .goal-inline:focus { border-bottom: 1.5px solid var(--accent); background: var(--inset); }
 
+/* ===== Mục SAT ===== */
+.sat-goals { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+.sat-stat { display: flex; flex-direction: column; justify-content: center; }
+.sat-stat .goal-inline-cur,
+.sat-stat .goal-inline-tgt { width: 4.2ch; }
+
+.sat-avg-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.sat-avg-card { padding: 14px; min-width: 0; }
+.sat-avg-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+.sat-avg-total { border-bottom: none; border-top: 2px solid var(--border); margin-top: 2px; padding-bottom: 0; }
+.sat-delta { margin-top: 2px; font-size: 11px; }
+.sat-avg-foot { margin-top: 8px; font-size: 11px; color: var(--ink-muted); }
+
+.sat-chart-card { padding: 14px; margin-bottom: 24px; }
+.sat-chart-svg { display: block; width: 100%; height: auto; }
+.sat-chart-empty { padding: 26px 10px; text-align: center; font-size: 13px; color: var(--ink-muted); }
+
+.sat-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+.sat-legend i { display: inline-block; width: 8px; height: 8px; margin-right: 4px; border-radius: 50%; }
+.sat-legend-note { margin-left: auto; }
+
+.sat-test {
+  position: relative;
+  margin-bottom: 12px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgba(22, 35, 61, .05);
+}
+.sat-test .test-delete-btn { position: absolute; top: 8px; right: 8px; }
+#sat-tests .day-card, .sat-test { container-type: inline-size; }
+#sat-tests .day-title-row { flex-wrap: nowrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+#sat-tests .day-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: clamp(10px, 4.6cqw, 15px);
+}
+#sat-tests .date-wrap { flex: 0 1 clamp(96px, 34cqw, 140px); min-width: 0; }
+#sat-tests .date-input { width: 100%; min-width: 0; font-size: clamp(10px, 3.2cqw, 12px); }
+.sat-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.sat-field label { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 600; color: var(--ink-muted); }
+.sat-in {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 10px;
+  border: 1.5px solid var(--border-strong, #B4C0D6);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 15px;
+  outline: none;
+}
+.sat-in:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(47, 93, 227, .12); }
+.sat-total {
+  padding: 9px 10px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  background: var(--inset);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 15px;
+  font-weight: 600;
+}
+.sat-note { margin-top: 12px; }
+.sat-note summary {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  cursor: pointer;
+  user-select: none;
+}
+.sat-note-in { margin-top: 8px; font-family: 'Inter', sans-serif; font-size: 14px; resize: vertical; }
+.sat-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin: 12px 0 28px; }
+
+@media (max-width: 640px) {
+  #sat-tests .day-title-row { padding-right: 0 !important; gap: 4px; }
+  #sat-tests .day-title { font-size: clamp(8px, 2.7vw, 11px); }
+  .sat-goals { grid-template-columns: 1fr !important; }
+  .sat-avg-grid { grid-template-columns: 1fr; }
+  .sat-stat .goal-inline-cur,
+  .sat-stat .goal-inline-tgt { white-space: nowrap; }
+  .sat-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sat-legend-note { margin-left: 0; }
+}
+
+/* SAT · Others: lưới 2 cột như Others của IELTS, ô mở Ghi chú chiếm cả hàng */
+.sat-others-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 12px;
+  align-items: start;
+}
+.sat-others-grid > .day-card:has(details[open]) { grid-column: 1 / -1; }
+@media (max-width: 640px) {
+  .sat-others-grid { column-gap: 8px; }
+  .sat-others-grid .day-card { padding: 12px; }
+}
