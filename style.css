@@ -2214,11 +2214,18 @@
   .sh-nav__brand-text { display: none; } /* chỉ còn logo tròn, như VNFinder trên màn hình nhỏ */
 }
 
+/* Màn hình vừa (khoảng 840-990px thật): giữ icon, chỉ thu gọn đệm cho vừa 1 hàng */
 @container (max-width: 660px) {
+  .sh-tab { padding: 6px 7px; font-size: 13px; gap: 4px; }
+  .sh-tab__icon { width: 13px; height: 13px; }
+  .sh-nav__tabs { gap: 0; }
+}
+
+@container (max-width: 596px) {
   .sh-tab__icon { display: none; }
 }
 
-@media (max-width: 640px) {
+@container (max-width: 520px) {
   .sh-nav__inner { flex-wrap: wrap; row-gap: 6px; padding: 7px 12px; }
   .sh-nav__actions { margin-left: auto; padding-left: 0; border-left: none; }
   .sh-nav__tabs { order: 3; flex: 1 0 100%; flex-shrink: 1; margin-left: 0; overflow-x: auto; }
