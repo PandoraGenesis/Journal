@@ -1,21 +1,21 @@
-/* Chuyển giữa 3 mục chính: IELTS · Vocabulary · Movies.
+/* Chuyển giữa 5 mục chính: Home · IELTS · SAT · Vocabulary · Movies.
    Trạng thái mục đang mở chỉ là giao diện nên dùng khóa không có tiền tố
    'ielts-tracker-' để không bị đưa vào sao lưu / đồng bộ. */
 (function () {
   var NAV_KEY = 'journal-active-section';
-  var SECTIONS = ['ielts', 'vocab', 'movies'];
+  var SECTIONS = ['home', 'ielts', 'sat', 'vocab', 'movies'];
   var nav = document.getElementById('section-nav');
   if (!nav) return;
 
   function readSaved() {
     try {
       var v = localStorage.getItem(NAV_KEY);
-      return SECTIONS.indexOf(v) !== -1 ? v : 'ielts';
-    } catch (e) { return 'ielts'; }
+      return SECTIONS.indexOf(v) !== -1 ? v : 'home';
+    } catch (e) { return 'home'; }
   }
 
   function show(name, persist) {
-    if (SECTIONS.indexOf(name) === -1) name = 'ielts';
+    if (SECTIONS.indexOf(name) === -1) name = 'home';
     SECTIONS.forEach(function (id) {
       var panel = document.getElementById('section-' + id);
       if (panel) panel.hidden = id !== name;
@@ -35,6 +35,7 @@
     if (name === 'ielts') {
       requestAnimationFrame(function () { window.dispatchEvent(new Event('resize')); });
     }
+    document.dispatchEvent(new CustomEvent('journal:section', { detail: { name: name } }));
     window.scrollTo(0, 0);
   }
 
