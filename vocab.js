@@ -1290,6 +1290,21 @@
   function parseFile(file, cb) {
     var name = (file.name || '').toLowerCase();
     var isExcel = /\.(xlsx|xls|xlsm|ods)$/.test(name);
+    var isPdf = /\.pdf$/.test(name);
+    var isDocx = /\.docx$/.test(name);
+    if (/\.doc$/.test(name)) {
+      cb(new Error('File .doc (Word cũ) chưa đọc được. Hãy mở bằng Word rồi lưu lại thành .docx.'));
+      return;
+    }
+    if (isPdf || isDocx) {
+      (isPdf ? extractPdfRows(file) : extractDocxRows(file)).then(function (res) {
+        if (!res.rows.length) throw new Error('Không tìm thấy dữ liệu dạng bảng trong file này.');
+        cb(null, res.rows, { firstRowHeader: res.firstRowHeader });
+      }).catch(function (err) {
+        cb(err && err.message ? err : new Error('Không đọc được file này.'));
+      });
+      return;
+    }
     if (isExcel) {
       var reader = new FileReader();
       reader.onload = function () {
@@ -1314,6 +1329,296 @@
       txtReader.onerror = function () { cb(new Error('Không đọc được file này.')); };
       txtReader.readAsText(file, 'UTF-8');
     }
+  }
+
+  /* ===== Đọc file Word / PDF ===== */
+  var PDFJS_VER = '3.11.174';
+  var PDFJS_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/' + PDFJS_VER + '/pdf.min.js';
+  var PDFJS_WORKER_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/' + PDFJS_VER + '/pdf.worker.min.js';
+  var MAMMOTH_CDN = 'https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js';
+
+  var DOC_VOCAB_NAMES = { 'vocabulary': 1, 'tu vung': 1, 'vocab': 1, 'word': 1 };
+  var DOC_HEADER_NAMES = {
+    'id': 1, 'stt': 1, 'no': 1, 'vocabulary': 1, 'tu vung': 1, 'vocab': 1, 'word': 1,
+    'phonetic': 1, 'ipa': 1, 'phien am': 1, 'part of speech': 1, 'pos': 1, 'loai tu': 1, 'type': 1,
+    'meaning': 1, 'nghia': 1, 'definition': 1, 'denifition': 1, 'def': 1,
+    'synonym': 1, 'synonyms': 1, 'antonym': 1, 'antonyms': 1,
+    'example': 1, 'examples': 1, 'vi du': 1, 'revision': 1, 'on tap': 1
+  };
+
+  function loadScriptOnce(url, getGlobal, failMsg) {
+    var existing = getGlobal();
+    if (existing) return Promise.resolve(existing);
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = url;
+      s.onload = function () {
+        var v = getGlobal();
+        if (v) resolve(v); else reject(new Error(failMsg));
+      };
+      s.onerror = function () { reject(new Error(failMsg)); };
+      document.head.appendChild(s);
+    });
+  }
+
+  function loadPdfLib() {
+    return loadScriptOnce(PDFJS_CDN, function () { return window.pdfjsLib; },
+      'Không tải được thư viện đọc PDF (kiểm tra mạng rồi thử lại).').then(function (lib) {
+      if (lib.GlobalWorkerOptions && !lib.GlobalWorkerOptions.workerSrc) {
+        lib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_CDN;
+      }
+      return lib;
+    });
+  }
+
+  function loadMammoth() {
+    return loadScriptOnce(MAMMOTH_CDN, function () { return window.mammoth; },
+      'Không tải được thư viện đọc Word (kiểm tra mạng rồi thử lại).');
+  }
+
+  function looksLikeHeaderRow(cells) {
+    var known = 0;
+    var hasVocab = false;
+    (cells || []).forEach(function (c) {
+      var h = normalizeImportHeader(c);
+      if (!h || !DOC_HEADER_NAMES[h]) return;
+      known++;
+      if (DOC_VOCAB_NAMES[h]) hasVocab = true;
+    });
+    return hasVocab && known >= 2;
+  }
+
+  /* Dòng chỉ có 1 ô (ví dụ "abandon - từ bỏ") thì tách thành 2 ô theo dấu gạch/hai chấm */
+  function splitSingleCellRows(rows) {
+    if (!rows.length) return rows;
+    var single = rows.filter(function (r) { return r.length === 1; }).length;
+    if (single / rows.length < 0.6) return rows;
+    return rows.map(function (r) {
+      if (r.length !== 1) return r;
+      var t = String(r[0] || '');
+      var m = t.match(/^(.{1,60}?)\s+[-–—]\s+(.+)$/) || t.match(/^(.{1,60}?)\s*[:=]\s+(.+)$/);
+      return m ? [m[1], m[2]] : r;
+    });
+  }
+
+  /* Gộp các dòng tiêu đề lặp lại (mỗi trang một lần). Chỉ giữ lại khi bảng mới bắt đầu từ số 1. */
+  function tidyDocRows(rows) {
+    var out = [];
+    var headerSeen = false;
+    var pendingHeader = null;
+    rows.forEach(function (row) {
+      var cells = row.map(function (c) { return String(c == null ? '' : c).replace(/\s+/g, ' ').trim(); });
+      if (!cells.some(function (c) { return c !== ''; })) return;
+      if (looksLikeHeaderRow(cells)) {
+        if (!headerSeen) { out.push(cells); headerSeen = true; }
+        else pendingHeader = cells;
+        return;
+      }
+      if (pendingHeader) {
+        if (/^0*1\.?$/.test(cells[0])) out.push(pendingHeader);
+        pendingHeader = null;
+      }
+      out.push(cells);
+    });
+    if (!headerSeen) {
+      out = splitSingleCellRows(out);
+      var numeric = out.filter(function (r) { return r.length > 1 && /^\d+\.?$/.test(r[0]); }).length;
+      if (out.length && numeric / out.length >= 0.8) {
+        out = out.map(function (r) { return r.slice(1); });
+      }
+    }
+    return { rows: trimMatrix(out), firstRowHeader: headerSeen };
+  }
+
+  /* Gom các mẩu chữ của pdf.js thành dòng, rồi thành các ô theo khoảng trắng lớn */
+  function pdfItemsToLines(items) {
+    items.sort(function (a, b) { return (b.y - a.y) || (a.x - b.x); });
+    var lines = [];
+    items.forEach(function (it) {
+      var line = lines.length ? lines[lines.length - 1] : null;
+      if (line && Math.abs(it.y - line.y) <= Math.max(2, Math.min(it.h, line.h) * 0.45)) {
+        line.items.push(it);
+      } else {
+        lines.push({ y: it.y, h: it.h, items: [it] });
+      }
+    });
+    return lines.map(function (line) {
+      line.items.sort(function (a, b) { return a.x - b.x; });
+      var cells = [];
+      var cur = null;
+      var prevText = '';
+      line.items.forEach(function (it) {
+        var txt = it.s.replace(/\s+/g, ' ');
+        if (!cur) {
+          cur = { x: it.x, end: it.x + it.w, h: it.h, text: txt.trim() };
+        } else {
+          var gap = it.x - cur.end;
+          if (gap > Math.max(4, it.h * 0.8)) {
+            cells.push(cur);
+            cur = { x: it.x, end: it.x + it.w, h: it.h, text: txt.trim() };
+          } else {
+            var space = gap > it.h * 0.12 || /\s$/.test(prevText) || /^\s/.test(txt);
+            cur.text += (space ? ' ' : '') + txt.trim();
+            cur.end = Math.max(cur.end, it.x + it.w);
+            cur.h = Math.max(cur.h, it.h);
+          }
+        }
+        prevText = txt;
+      });
+      if (cur) cells.push(cur);
+      return { y: line.y, h: line.h, cells: cells };
+    });
+  }
+
+  /* Dựa vào dòng tiêu đề để chia cột; dòng không có STT/từ khóa mới được coi là phần xuống dòng của ô trên */
+  function pdfLinesToRows(lines) {
+    var hdrIdx = -1;
+    for (var i = 0; i < lines.length; i++) {
+      if (looksLikeHeaderRow(lines[i].cells.map(function (c) { return c.text; }))) { hdrIdx = i; break; }
+    }
+    if (hdrIdx === -1) {
+      return lines.map(function (l) { return l.cells.map(function (c) { return c.text; }); })
+        .filter(function (r) { return r.length; });
+    }
+
+    var hc = lines[hdrIdx].cells;
+    var headerTexts = hc.map(function (c) {
+      return normalizeImportHeader(c.text) === 'part of' ? 'Part of speech' : c.text;
+    });
+    var n = hc.length;
+    var bounds = hc.map(function (c, k) {
+      return k === 0 ? -Infinity : Math.min(c.x, (hc[k - 1].end + c.x) / 2);
+    });
+    function colOf(x) {
+      var k = 0;
+      for (var b = 0; b < n; b++) if (x >= bounds[b]) k = b;
+      return k;
+    }
+
+    var h0 = normalizeImportHeader(headerTexts[0]);
+    var keyIsId = (h0 === 'id' || h0 === 'stt' || h0 === 'no');
+    var keyCol = 0;
+    if (!keyIsId) {
+      for (var k = 0; k < n; k++) {
+        if (DOC_VOCAB_NAMES[normalizeImportHeader(headerTexts[k])]) { keyCol = k; break; }
+      }
+    }
+
+    /* Cỡ chữ lớn nhất trong thân bảng: dòng nào chữ to hơn hẳn là tiêu đề mục, không phải dữ liệu */
+    var bodyH = 0;
+    var allH = [];
+    for (var bi = hdrIdx + 1; bi < lines.length; bi++) {
+      var bc = lines[bi].cells;
+      if (!bc.length) continue;
+      var lh = Math.max.apply(null, bc.map(function (c) { return c.h; }));
+      allH.push(lh);
+      if (keyIsId && /^\d+\.?$/.test(bc[0].text) && lh > bodyH) bodyH = lh;
+    }
+    if (!keyIsId || !bodyH) {
+      allH.sort(function (a, b) { return a - b; });
+      bodyH = allH.length ? allH[Math.floor(allH.length / 2)] : 0;
+    }
+
+    var rows = [headerTexts];
+    var cur = null;
+    for (var li = hdrIdx + 1; li < lines.length; li++) {
+      var cells = lines[li].cells;
+      if (!cells.length) continue;
+      var minH = Math.min.apply(null, cells.map(function (c) { return c.h; }));
+      if (bodyH && minH > bodyH * 1.15) continue;
+      var texts = cells.map(function (c) { return c.text; });
+      if (looksLikeHeaderRow(texts)) { rows.push(headerTexts); cur = null; continue; }
+      var cols = [];
+      for (var z = 0; z < n; z++) cols.push('');
+      cells.forEach(function (c) {
+        var ci = colOf(c.x);
+        cols[ci] = cols[ci] ? cols[ci] + ' ' + c.text : c.text;
+      });
+      var key = cols[keyCol];
+      var startsRow = keyIsId ? /^\d+\.?$/.test(key) : !!key;
+      if (startsRow) {
+        cur = cols;
+        rows.push(cur);
+      } else if (cur && !(keyIsId && cells.length === 1 && colOf(cells[0].x) === 0)) {
+        for (var q = 0; q < n; q++) {
+          if (cols[q]) cur[q] = cur[q] ? cur[q] + ' ' + cols[q] : cols[q];
+        }
+      }
+    }
+    /* Bỏ các dòng chỉ có mỗi STT (thường là số trang) */
+    return rows.filter(function (r, idx) {
+      if (idx === 0) return true;
+      return r.some(function (c, ci) { return ci !== keyCol && String(c).trim() !== ''; });
+    });
+  }
+
+  async function extractPdfRows(file) {
+    var lib = await loadPdfLib();
+    var buf = await file.arrayBuffer();
+    var pdf = await lib.getDocument({ data: new Uint8Array(buf) }).promise;
+    var allLines = [];
+    var textItems = 0;
+    for (var p = 1; p <= pdf.numPages; p++) {
+      var page = await pdf.getPage(p);
+      var tc = await page.getTextContent();
+      var items = [];
+      tc.items.forEach(function (it) {
+        if (typeof it.str !== 'string' || !it.str.trim()) return;
+        items.push({
+          s: it.str.normalize('NFC'),
+          x: it.transform[4],
+          y: it.transform[5],
+          w: it.width || 0,
+          h: Math.abs(it.transform[3]) || it.height || 10
+        });
+      });
+      textItems += items.length;
+      allLines = allLines.concat(pdfItemsToLines(items));
+    }
+    if (!textItems) {
+      throw new Error('PDF này không có chữ để đọc (có thể là file ảnh scan). Hãy dùng bản PDF có thể bôi đen chữ, hoặc chuyển sang Word/Excel.');
+    }
+    return tidyDocRows(pdfLinesToRows(allLines));
+  }
+
+  function htmlCellText(td) {
+    var ps = td.querySelectorAll('p');
+    if (ps.length) {
+      return Array.prototype.map.call(ps, function (p) { return p.textContent; }).join(' ');
+    }
+    return td.textContent || '';
+  }
+
+  function docxHtmlToRows(html) {
+    var doc = new DOMParser().parseFromString('<body>' + html + '</body>', 'text/html');
+    var rows = [];
+    var tables = doc.querySelectorAll('table');
+    if (tables.length) {
+      Array.prototype.forEach.call(tables, function (table) {
+        Array.prototype.forEach.call(table.querySelectorAll('tr'), function (tr) {
+          var cells = [];
+          Array.prototype.forEach.call(tr.children, function (td) {
+            cells.push(htmlCellText(td));
+            var span = parseInt(td.getAttribute('colspan'), 10) || 1;
+            for (var s = 1; s < span; s++) cells.push('');
+          });
+          rows.push(cells);
+        });
+      });
+    } else {
+      Array.prototype.forEach.call(doc.querySelectorAll('p'), function (p) {
+        var t = p.textContent || '';
+        rows.push(t.indexOf('\t') !== -1 ? t.split('\t') : [t]);
+      });
+    }
+    return tidyDocRows(rows);
+  }
+
+  async function extractDocxRows(file) {
+    var mammoth = await loadMammoth();
+    var buf = await file.arrayBuffer();
+    var res = await mammoth.convertToHtml({ arrayBuffer: buf });
+    return docxHtmlToRows(res.value);
   }
 
   function buildGoogleSheetCsvUrls(rawUrl) {
@@ -1614,9 +1919,17 @@
       + '<div class="vocab-import-label">Cách 2: Dán link Google Sheet</div>'
       + '<div class="vocab-import-url-row">'
       + '<input type="url" class="vocab-add-input" id="vocab-sheet-url" value="' + esc(importModal.sheetUrl) + '" placeholder="https://docs.google.com/spreadsheets/d/..." autocomplete="off" />'
-      + '<button type="button" class="modal-btn modal-btn-primary" data-vb="fetch-sheet"' + (importModal.loading ? ' disabled' : '') + '>' + (importModal.loading ? 'Đang tải…' : 'Tải') + '</button>'
+      + '<button type="button" class="modal-btn modal-btn-primary" data-vb="fetch-sheet"' + (importModal.loading ? ' disabled' : '') + '>' + (importModal.loading && !importModal.docLoading ? 'Đang tải…' : 'Tải') + '</button>'
       + '</div>'
       + '<p class="vocab-import-hint">Google Sheet cần bật chia sẻ “Bất kỳ ai có đường liên kết đều có thể xem” hoặc “Xuất bản lên web”.</p>'
+      + '</div>'
+      + '<div class="vocab-import-block">'
+      + '<div class="vocab-import-label">Cách 3: Nhập từ file Word hoặc PDF</div>'
+      + '<div class="vocab-import-file-row">'
+      + '<button type="button" class="modal-btn" data-vb="pick-doc"' + (importModal.loading ? ' disabled' : '') + '>' + (importModal.loading && importModal.docLoading ? 'Đang đọc file…' : 'Chọn file (.docx, .pdf)') + '</button>'
+      + '<input type="file" id="vocab-import-doc" accept=".docx,.pdf" style="display:none;" />'
+      + '</div>'
+      + '<p class="vocab-import-hint">Dành cho file có bảng từ vựng (cột ID, Vocabulary, Part of speech, Meaning…). PDF phải là file có chữ, không phải ảnh scan.</p>'
       + '</div>'
       + '<label class="vocab-import-check">'
       + '<input type="checkbox" id="vocab-first-header"' + (importModal.firstRowHeader ? ' checked' : '') + ' />'
@@ -3198,6 +3511,9 @@
     } else if (act === 'pick-file') {
       var fi = document.getElementById('vocab-import-file');
       if (fi) fi.click();
+    } else if (act === 'pick-doc') {
+      var fd = document.getElementById('vocab-import-doc');
+      if (fd) fd.click();
     } else if (act === 'fetch-sheet') {
       if (!importModal) return;
       var urlEl = document.getElementById('vocab-sheet-url');
@@ -3390,16 +3706,19 @@
       }
       return;
     }
-    if (t.id === 'vocab-import-file') {
+    if (t.id === 'vocab-import-file' || t.id === 'vocab-import-doc') {
       var f = t.files && t.files[0];
       t.value = '';
       if (!f || !importModal) return;
       importModal.loading = true;
+      importModal.docLoading = (t.id === 'vocab-import-doc');
       importModal.error = '';
       render();
-      parseFile(f, function (err, rows) {
+      parseFile(f, function (err, rows, meta) {
         if (!importModal) return;
         importModal.loading = false;
+        importModal.docLoading = false;
+        if (!err && meta && typeof meta.firstRowHeader === 'boolean') importModal.firstRowHeader = meta.firstRowHeader;
         if (err) {
           importModal.error = err.message || 'Không đọc được file.';
         } else if (!rows || !rows.length) {
