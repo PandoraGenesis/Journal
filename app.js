@@ -3754,10 +3754,64 @@ const SKILLS = [
       setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
     }
 
+    // ---- Đồng bộ chia mảnh ----
+    // users/{uid}              : bản kê (manifest) gồm hash từng mục, số mảnh, thời điểm ghi
+    // users/{uid}/data/{id}    : nội dung từng mục, cắt thành các mảnh nhỏ (mỗi mảnh dưới giới hạn 1MB của Firestore)
+    // Chỉ mục nào thay đổi mới được ghi lên, và chỉ mục nào khác bản trên máy mới được tải về.
+    const CHUNK_CHARS = 250000;
+
+    function utf8Len(str) { return new Blob([str]).size; }
+
+    function safeKeyId(key) { return String(key).replace(/[^A-Za-z0-9_-]/g, '_'); }
+
+    function chunkRef(uid, key, i) {
+      return sync.db.collection('users').doc(uid).collection('data').doc(safeKeyId(key) + '__' + i);
+    }
+
+    function splitChunks(str) {
+      const out = [];
+      for (let i = 0; i < str.length; i += CHUNK_CHARS) out.push(str.slice(i, i + CHUNK_CHARS));
+      return out.length ? out : [''];
+    }
+
+    async function gunzipBytes(bytes) {
+      const ds = new DecompressionStream('gzip');
+      const w = ds.writable.getWriter();
+      w.write(bytes);
+      w.close();
+      return await new Response(ds.readable).text();
+    }
+
+    // Lấy chuỗi JSON đầy đủ của bản trên tài khoản. localData giúp bỏ qua việc tải những mục đã giống hệt bản trên máy.
+    async function readPayload(remote, localData) {
+      if (!remote) return '';
+      if (remote.version === 2 && remote.keys) {
+        const uid = sync.user.uid;
+        const data = {};
+        await Promise.all(Object.keys(remote.keys).map(async (key) => {
+          const meta = remote.keys[key];
+          if (localData && typeof localData[key] === 'string' && hashStr(localData[key]) === meta.h) { data[key] = localData[key]; return; }
+          const snaps = await Promise.all(Array.from({ length: meta.n }, (_, i) => chunkRef(uid, key, i).get()));
+          let text = '';
+          snaps.forEach((sn) => {
+            const d = sn.exists ? sn.data() : null;
+            if (!d || d.at !== meta.at) { const err = new Error('Dữ liệu đang được cập nhật từ thiết bị khác, hãy thử lại sau ít giây.'); err.isTorn = true; throw err; }
+            text += d.text;
+          });
+          data[key] = text;
+        }));
+        const sorted = {};
+        Object.keys(data).sort().forEach((k) => { sorted[k] = data[k]; });
+        return JSON.stringify(sorted);
+      }
+      if (remote.payloadGz && typeof remote.payloadGz.toUint8Array === 'function') return await gunzipBytes(remote.payloadGz.toUint8Array());
+      return remote.payload || '';
+    }
+
     // Ghi dữ liệu từ tài khoản xuống máy rồi tải lại trang
-    function applyRemote(remote) {
+    function applyRemote(remote, payloadStr) {
       const uid = sync.user.uid;
-      const data = JSON.parse(remote.payload);
+      const data = JSON.parse(payloadStr);
       window.__ielts.applying = true;
       try {
         const toRemove = [];
@@ -3773,20 +3827,44 @@ const SKILLS = [
     }
 
     // Đẩy dữ liệu máy lên tài khoản. expectedBase = mốc updatedAt trên tài khoản mà máy này đã thấy (null nếu chưa có).
+    // Chỉ ghi những mục đã thay đổi so với bản trên tài khoản.
     async function pushLocal(expectedBase) {
       const uid = sync.user.uid;
-      const str = JSON.stringify(collectLocalData());
-      if (str.length > 900000) throw new Error('Dữ liệu quá lớn để đồng bộ');
+      const localData = collectLocalData();
+      const str = JSON.stringify(localData);
+      const fullHash = hashStr(str);
       const ref = sync.db.collection('users').doc(uid);
       let savedAt = 0;
+      let legacy = null;
       await sync.db.runTransaction(async (tx) => {
         const snap = await tx.get(ref);
-        const cur = snap.exists ? snap.data().updatedAt : null;
+        const remote = snap.exists ? snap.data() : null;
+        const cur = remote ? remote.updatedAt : null;
         if (cur !== expectedBase) { const err = new Error('conflict'); err.isConflict = true; throw err; }
+        legacy = remote && remote.version !== 2 ? remote : null;
+        const prev = remote && remote.version === 2 && remote.keys ? remote.keys : {};
         savedAt = Math.max(Date.now(), (cur || 0) + 1);
-        tx.set(ref, { payload: str, updatedAt: savedAt, device: getDeviceId(), version: 1 });
+        const keys = {};
+        Object.keys(localData).forEach((key) => {
+          const val = localData[key] || '';
+          const h = hashStr(val);
+          if (prev[key] && prev[key].h === h) { keys[key] = prev[key]; return; }
+          const parts = splitChunks(val);
+          keys[key] = { h: h, n: parts.length, at: savedAt };
+          parts.forEach((text, i) => tx.set(chunkRef(uid, key, i), { key: key, i: i, n: parts.length, at: savedAt, text: text }));
+          for (let i = parts.length; i < (prev[key] ? prev[key].n : 0); i++) tx.delete(chunkRef(uid, key, i));
+        });
+        Object.keys(prev).forEach((key) => {
+          if (keys[key]) return;
+          for (let i = 0; i < prev[key].n; i++) tx.delete(chunkRef(uid, key, i));
+        });
+        tx.set(ref, { version: 2, keys: keys, hash: fullHash, updatedAt: savedAt, device: getDeviceId() });
       });
-      saveSyncMeta(uid, { baseRemoteAt: savedAt, baseHash: hashStr(str) });
+      saveSyncMeta(uid, { baseRemoteAt: savedAt, baseHash: fullHash });
+      // Lần đầu chuyển sang kiểu chia mảnh: tải về một bản sao lưu của dữ liệu cũ trên tài khoản cho chắc
+      if (legacy) {
+        try { downloadBackupFile(JSON.parse(await readPayload(legacy)), 'backup-truoc-khi-chia-manh'); } catch (e) { /* bỏ qua */ }
+      }
     }
 
     function askConflict(remote) {
@@ -3827,25 +3905,31 @@ const SKILLS = [
         return 'ok';
       }
       const remote = snap.data();
-      if (hashStr(remote.payload) === localHash) {
+      let remotePayload = null;
+      const getRemotePayload = async () => {
+        if (remotePayload === null) remotePayload = await readPayload(remote, localData);
+        return remotePayload;
+      };
+      const remoteHash = remote.version === 2 && remote.hash ? remote.hash : hashStr(await getRemotePayload());
+      if (remoteHash === localHash) {
         saveSyncMeta(uid, { baseRemoteAt: remote.updatedAt, baseHash: localHash });
         return 'ok';
       }
-      if (!hasLocal) { applyRemote(remote); return 'reload'; }
+      if (!hasLocal) { applyRemote(remote, await getRemotePayload()); return 'reload'; }
       if (baseAt === remote.updatedAt) {
         try { await pushLocal(remote.updatedAt); } catch (e) { if (e.isConflict && !isRetry) return syncOnce(true); throw e; }
         return 'ok';
       }
-      if (baseAt !== null && meta.baseHash === localHash) { applyRemote(remote); return 'reload'; }
+      if (baseAt !== null && meta.baseHash === localHash) { applyRemote(remote, await getRemotePayload()); return 'reload'; }
 
       const choice = await askConflict(remote);
       if (choice === 'remote') {
         if (hasLocal) downloadBackupFile(localData, 'backup-may-nay');
-        applyRemote(remote);
+        applyRemote(remote, await getRemotePayload());
         return 'reload';
       }
       if (choice === 'local') {
-        try { downloadBackupFile(JSON.parse(remote.payload), 'backup-tai-khoan'); } catch (e) { /* bỏ qua */ }
+        try { downloadBackupFile(JSON.parse(await getRemotePayload()), 'backup-tai-khoan'); } catch (e) { /* bỏ qua */ }
         await pushLocal(remote.updatedAt);
         return 'ok';
       }
@@ -3874,7 +3958,8 @@ const SKILLS = [
         else if (result === 'ok') setSyncStatus('ok', Date.now());
       } catch (e) {
         console.error(e);
-        setSyncStatus('error', null, describeSyncError(e));
+        if (e && e.isTorn) { setSyncStatus('syncing'); scheduleSync(3000); } // thiết bị khác đang ghi dở, thử lại sau
+        else setSyncStatus('error', null, describeSyncError(e));
       } finally {
         sync.busy = false;
         if (sync.again) { sync.again = false; scheduleSync(300); }
