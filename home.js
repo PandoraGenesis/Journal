@@ -426,6 +426,7 @@
     var year = String(new Date().getFullYear());
     var genres = {}, years = {}, dist = [0, 0, 0, 0, 0, 0];
     var rated = 0, sum = 0, thisYear = 0;
+    var months = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], monthTotal = 0;
     list.forEach(function (m) {
       var r = parseInt(m.rating, 10) || 0;
       if (r >= 1 && r <= 5) { rated++; sum += r; dist[r]++; }
@@ -435,18 +436,18 @@
       if (r >= 1) { genres[g].rated++; genres[g].sum += r; }
       var y = String(m.y || '').trim();
       if (y) { if (!years[y]) years[y] = { y: y, n: 0, rated: 0, sum: 0 }; years[y].n++; if (r >= 1) { years[y].rated++; years[y].sum += r; } }
-      if (y === year) thisYear++;
+      if (y === year) {
+        thisYear++;
+        var mo = parseInt(m.m, 10);
+        if (mo >= 1 && mo <= 12) { months[mo - 1]++; monthTotal++; }
+      }
     });
     var genreList = Object.keys(genres).map(function (k) { return genres[k]; })
       .sort(function (a, b) { return b.n - a.n || (b.rated ? b.sum / b.rated : 0) - (a.rated ? a.sum / a.rated : 0); });
     var yearList = Object.keys(years).map(function (k) { return years[k]; }).sort(function (a, b) { return b.y.localeCompare(a.y); });
-    function dkey(m) { return (parseInt(m.y, 10) || 0) * 10000 + (parseInt(m.m, 10) || 0) * 100 + (parseInt(m.d, 10) || 0); }
-    var top = list.filter(function (m) { return (parseInt(m.rating, 10) || 0) >= 1 && String(m.title || '').trim(); })
-      .sort(function (a, b) { return (b.rating - a.rating) || (dkey(b) - dkey(a)); }).slice(0, 5);
-    return { total: list.length, rated: rated, avg: rated ? sum / rated : null, thisYear: thisYear, year: year, genres: genreList, years: yearList, dist: dist, top: top };
+    return { total: list.length, rated: rated, avg: rated ? sum / rated : null, thisYear: thisYear, year: year, genres: genreList, years: yearList, dist: dist, months: months, monthTotal: monthTotal };
   }
 
-  function stars(n) { n = Math.max(0, Math.min(5, n | 0)); return '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(0, 5 - n); }
 
   function moviesHtml(d) {
     if (!d || !d.total) return '<div class="card hm-empty">Chưa có phim nào. Hãy thêm phim ở mục Movies.</div>';
@@ -479,21 +480,25 @@
       return '<tr><td class="hm-name">' + esc(y.y) + '</td><td class="hm-num">' + y.n + '</td><td class="hm-num">' + (y.rated ? (y.sum / y.rated).toFixed(1) : '—') + '</td></tr>';
     }).join('');
 
-    var topHtml = d.top.length ? d.top.map(function (m) {
-      var date = (m.d && m.m && m.y) ? ' · ' + esc(m.d) + '/' + esc(m.m) + '/' + esc(m.y) : '';
-      return '<li><span class="hm-top-title">' + esc(m.title) + '</span><span class="hm-top-meta"><span class="hm-stars">' + stars(m.rating) + '</span>'
-        + (m.genre ? ' · ' + esc(m.genre) : '') + date + '</span></li>';
-    }).join('') : '<li class="hm-muted">Chưa có phim nào được chấm sao.</li>';
+    var curMonth = new Date().getMonth();
+    var maxM = Math.max.apply(null, d.months.concat([1]));
+    var monthChart = d.monthTotal
+      ? '<div class="hm-chart">' + d.months.map(function (n, k) {
+        return '<div class="hm-col" title="Tháng ' + (k + 1) + ': ' + n + ' phim"><span class="hm-col-n">' + (n || '') + '</span>'
+          + '<span class="hm-col-bar' + (k === curMonth ? ' is-today' : '') + '" style="height:' + Math.round((n / maxM) * 100) + '%;"></span>'
+          + '<span class="hm-col-l">T' + (k + 1) + '</span></div>';
+      }).join('') + '</div>'
+      : '<p class="hm-muted">Chưa có phim nào được ghi ngày xem trong năm ' + esc(d.year) + '.</p>';
 
     return '<div class="hm-skill-grid hm-grid4">' + cards + '</div>'
       + '<div class="hm-two">'
-      + '<div class="card hm-card"><div class="hm-card-title">Theo thể loại</div><div class="hm-table-wrap"><table class="hm-table">'
+      + '<div class="card hm-card hm-genre-card"><div class="hm-card-title">Theo thể loại</div><div class="hm-table-wrap hm-genre-scroll"><table class="hm-table">'
       + '<thead><tr><th>Thể loại</th><th class="hm-num">Phim</th><th>Tỉ lệ</th><th class="hm-num">Sao TB</th></tr></thead><tbody>' + gBody + '</tbody></table></div></div>'
       + '<div class="hm-stack-col">'
       + '<div class="card hm-card"><div class="hm-card-title">Phân bố số sao</div>' + dBody + '</div>'
-      + (yBody ? '<div class="card hm-card"><div class="hm-card-title">Theo năm xem</div><table class="hm-table"><thead><tr><th>Năm</th><th class="hm-num">Phim</th><th class="hm-num">Sao TB</th></tr></thead><tbody>' + yBody + '</tbody></table></div>' : '')
+      + (yBody ? '<div class="card hm-card"><div class="hm-card-title">Theo năm xem</div><div class="hm-table-wrap hm-year-scroll"><table class="hm-table"><thead><tr><th>Năm</th><th class="hm-num">Phim</th><th class="hm-num">Sao TB</th></tr></thead><tbody>' + yBody + '</tbody></table></div></div>' : '')
       + '</div></div>'
-      + '<div class="card hm-card"><div class="hm-card-title">Phim được chấm cao nhất</div><ul class="hm-top">' + topHtml + '</ul></div>';
+      + '<div class="card hm-card"><div class="hm-card-title">Số phim xem theo tháng · ' + esc(d.year) + '</div>' + monthChart + '</div>';
   }
 
   /* ===== Khung trang ===== */

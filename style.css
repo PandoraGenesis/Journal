@@ -4928,6 +4928,39 @@
 
 .hm-table-wrap { overflow-x: auto; }
 
+/* Bảng năm hiện 3 dòng (3 năm gần nhất), nhiều hơn thì cuộn. Bảng thể loại cao bằng tổng 2 thẻ bên phải, nhiều thể loại thì cuộn.
+   Tiêu đề cột đứng yên khi cuộn. */
+.hm-genre-scroll,
+.hm-year-scroll {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.hm-genre-scroll { max-height: 252px; }
+.hm-year-scroll { max-height: 132px; }
+.hm-genre-scroll .hm-table th,
+.hm-year-scroll .hm-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
+}
+
+@media (min-width: 641px) {
+  .hm-two > .hm-genre-card {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    contain: size;
+    min-height: 200px;
+  }
+  .hm-genre-card .hm-genre-scroll {
+    flex: 1 1 0;
+    min-height: 0;
+    max-height: none;
+  }
+}
+
 .hm-table {
   width: 100%;
   border-collapse: collapse;
@@ -5059,12 +5092,6 @@
 .hm-dist-n { width: 22px; flex-shrink: 0; font-family: 'JetBrains Mono', monospace; font-size: 12px; text-align: right; }
 
 /* 3 cột trên màn hình rộng, tự giảm còn 2 rồi 1 cột khi hẹp lại */
-.hm-top { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 24px; }
-.hm-top li { padding: 8px 0; min-width: 0; }
-.hm-top-title { overflow-wrap: anywhere; }
-.hm-top-title { display: block; font-size: 14px; font-weight: 600; }
-.hm-top-meta { display: block; margin-top: 2px; font-size: 12px; color: var(--ink-muted); }
-.hm-stars { color: #EAB308; letter-spacing: 1px; }
 
 .hm-empty {
   padding: 22px 16px;
