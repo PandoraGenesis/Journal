@@ -2360,6 +2360,43 @@
   background: rgba(47, 93, 227, .09);
 }
 
+.mv-watched {
+  width: 26px;
+  height: 26px;
+  margin-right: 4px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-muted);
+  opacity: .75;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  transition: background .15s ease, color .15s ease, border-color .15s ease, opacity .15s ease;
+}
+
+.mv-watched:hover {
+  opacity: 1;
+  color: #16A34A;
+  border-color: #16A34A;
+  background: rgba(22, 163, 74, .09);
+}
+
+.mv-watched.on {
+  opacity: 1;
+  color: #fff;
+  background: #16A34A;
+  border-color: #16A34A;
+}
+
+.mv-card.is-watched {
+  box-shadow: inset 0 3px 0 #16A34A;
+}
+
 .mv-card.is-collapsed .mv-img-remove,
 .mv-card.is-collapsed .mv-genre,
 .mv-card.is-collapsed .mv-date,

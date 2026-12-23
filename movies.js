@@ -89,14 +89,19 @@
       + '</select>';
   }
 
+  function watchedTitle(m) {
+    return m.watched ? 'Đã xem xong (bấm để chuyển về đang xem)' : 'Đang xem (bấm để đánh dấu đã xem xong)';
+  }
+
   function cardHtml(m, i) {
     var img = m.img
       ? '<img src="' + esc(m.img) + '" alt="" />'
       : '<div class="mv-img-empty"><span class="mv-img-plus">+</span><span>Tải ảnh lên</span><span class="mv-img-paste">Ctrl+V hoặc kéo thả ảnh</span></div>';
-    return '<div class="card mv-card' + (m.collapsed ? ' is-collapsed' : '') + '" data-i="' + i + '">'
+    return '<div class="card mv-card' + (m.collapsed ? ' is-collapsed' : '') + (m.watched ? ' is-watched' : '') + '" data-i="' + i + '">'
       + '<div class="mv-head">'
       + '<input type="text" inputmode="numeric" maxlength="4" class="mv-stt" data-mv="stt" data-i="' + i + '" value="' + (i + 1) + '" title="Sửa số thứ tự để chuyển phim sang vị trí đó" aria-label="Số thứ tự" autocomplete="off" />'
       + '<div class="mv-head-actions">'
+      + '<button type="button" class="mv-watched' + (m.watched ? ' on' : '') + '" data-mv="watched" data-i="' + i + '" role="checkbox" aria-checked="' + (m.watched ? 'true' : 'false') + '" title="' + watchedTitle(m) + '" aria-label="' + watchedTitle(m) + '">✓</button>'
       + '<button type="button" class="mv-collapse" data-mv="collapse" data-i="' + i + '" title="' + (m.collapsed ? 'Mở rộng phim' : 'Thu gọn phim') + '" aria-label="' + (m.collapsed ? 'Mở rộng phim' : 'Thu gọn phim') + '">' + (m.collapsed ? '▸' : '▾') + '</button>'
       + '<button type="button" class="mv-del" data-mv="delete" data-i="' + i + '" title="Xóa phim này" aria-label="Xóa phim">✕</button>'
       + '</div>'
@@ -236,7 +241,7 @@
     var act = t.getAttribute('data-mv');
     var i = parseInt(t.getAttribute('data-i'), 10);
     if (act === 'add') {
-      movies.push({ img: '', title: '', d: '', m: '', y: '', rating: 0, genre: '', collapsed: false });
+      movies.push({ img: '', title: '', d: '', m: '', y: '', rating: 0, genre: '', collapsed: false, watched: false });
       save(); render();
       var cards = root.querySelectorAll('.mv-card');
       var last = cards[cards.length - 1];
@@ -245,6 +250,16 @@
       if (!movies[i]) return;
       movies[i].collapsed = !movies[i].collapsed;
       save(); render();
+    } else if (act === 'watched') {
+      if (!movies[i]) return;
+      movies[i].watched = !movies[i].watched;
+      save();
+      t.classList.toggle('on', !!movies[i].watched);
+      t.setAttribute('aria-checked', movies[i].watched ? 'true' : 'false');
+      t.title = watchedTitle(movies[i]);
+      t.setAttribute('aria-label', watchedTitle(movies[i]));
+      var wc = t.closest('.mv-card');
+      if (wc) wc.classList.toggle('is-watched', !!movies[i].watched);
     } else if (act === 'delete') {
       if (!movies[i]) return;
       movies.splice(i, 1); save(); render();
@@ -415,7 +430,7 @@
           label: String(i + 1),
           title: m.title || '',
           date: date,
-          hay: fold(['STT ' + (i + 1), m.title || '', m.genre || '', date, dateAlt, m.rating ? m.rating + ' sao' : ''].join(' ')),
+          hay: fold(['STT ' + (i + 1), m.title || '', m.genre || '', date, dateAlt, m.rating ? m.rating + ' sao' : '', m.watched ? 'đã xem xong' : 'đang xem'].join(' ')),
           has: !!(m.title || m.img || date || m.rating)
         };
       });
